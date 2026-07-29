@@ -335,8 +335,12 @@ async function createPictureField(options, createOpt)
                 // We don't want to extend the image, only shrink it if
                 // its too big.
                 const scale = yscale < xscale ? yscale : xscale;
-                if (scale < 1)
-                    fieldContainer.scale = new PIXI.Point(scale, scale);
+                if (scale < 1) {
+                    // fieldContainer.scale = new PIXI.Point(scale, scale);
+                    // we change size instead of scaling the container, because scaling will not be permanent (eg. resize operation, ...)
+                    sprite.width = sprite.width * scale;
+                    sprite.height = sprite.height * scale;
+                }
             }
         }
         else
