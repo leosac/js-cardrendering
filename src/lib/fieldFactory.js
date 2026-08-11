@@ -298,14 +298,52 @@ function createFingerprintField(options)
 }
 
 async function createTextureFromDataUrl(url) {
+    const normalizedUrl = normalizeDataUrl(url);
     try
     {
-        return await PIXI.Assets.load(url);
+        const loadedResource = await PIXI.Assets.load(normalizedUrl);
+        return ensureTexture(loadedResource, normalizedUrl);
     }
     catch
     {
-        await PIXI.Assets.unload(url);
-        return await PIXI.Assets.load(url);
+        await PIXI.Assets.unload(normalizedUrl);
+        const loadedResource = await PIXI.Assets.load(normalizedUrl);
+        return ensureTexture(loadedResource, normalizedUrl);
+    }
+}
+
+function normalizeDataUrl(url) {
+    if (typeof url !== 'string') {
+        return url;
+    }
+
+    let normalized = url.trim();
+    if (!normalized.startsWith('data:')) {
+        return normalized;
+    }
+
+    // Keep compatibility with data:image/jpg which some emitters still produce.
+    normalized = normalized.replace(/^data:image\/jpg(?=;|,)/i, 'data:image/jpeg');
+
+    // Ignore accidental whitespace/new lines in base64 payload.
+    normalized = normalized.replace(/\s+/g, '');
+    return normalized;
+}
+
+function ensureTexture(resource, sourceUrl) {
+    if (resource instanceof PIXI.Texture) {
+        return resource;
+    }
+
+    if (resource && resource.texture instanceof PIXI.Texture) {
+        return resource.texture;
+    }
+
+    try {
+        return PIXI.Texture.from(resource);
+    }
+    catch {
+        return PIXI.Texture.from(sourceUrl);
     }
 }
 
@@ -369,9 +407,13 @@ async function createPictureField(options, createOpt)
     }
     // Or we set a callback to configure the image when
     // the texture is loaded.
-    else
+    else if (texture.source && texture.source.once)
     {
         texture.source.once("update", configureImage);
+    }
+    else
+    {
+        configureImage();
     }
     fieldContainer.addChild(box);
     return fieldContainer;
