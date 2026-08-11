@@ -428,67 +428,71 @@ class CardRenderer {
                     if (cardSideRef.options.background.picture !== '') {
                         // Picture as a background.
                         const texture = await createTextureFromDataUrl(cardSideRef.options.background.picture);
-                        const sprite = new PIXI.Sprite(texture);
-                        sprite.options = {};
+                        if (texture !== undefined) {
+                            const sprite = new PIXI.Sprite(texture);
+                            sprite.options = {};
 
-                        // Stretch background to card dimension.
-                        if (cardSideRef.options.background.picture_layout === 3)
-                        {
-                            sprite.width = this.data.card.width;
-                            sprite.height = this.data.card.height;
-                        }
-                        // Center the background image.
-                        else if (cardSideRef.options.background.picture_layout === 2)
-                        {
-                            const anchor = new PIXI.ObservablePoint(() => {}, null, 0.5, 0.5);
-                            sprite.anchor = anchor;
-                            sprite.x = this.data.card.width / 2;
-                            sprite.y = this.data.card.height / 2;
-                        }
-                        // Zoom
-                        else if (cardSideRef.options.background.picture_layout === 4)
-                        {
-                            // We need to wait for the texture to be loaded
-                            // otherwise we don't have access to width and height
-                            // and cannot compute the new scale.
-                            const setScaleFct = () => {
-                                const xscale = this.data.card.width / sprite.width;
-                                const yscale = this.data.card.height / sprite.height;
-
-                                // Keep the smallest scale to avoid becoming too big.
-                                const scale = yscale < xscale ? yscale : xscale;
-                                sprite.scale = new PIXI.Point(scale, scale);
-                            };
-                            // Either the texture has already been loaded, in that case
-                            // we set the scale right now...
-                            if (texture.source.hasLoaded) {
-                                setScaleFct();
+                            // Stretch background to card dimension.
+                            if (cardSideRef.options.background.picture_layout === 3)
+                            {
+                                sprite.width = this.data.card.width;
+                                sprite.height = this.data.card.height;
                             }
-                            // Or we set a callback to adjust the scale when the texture
-                            // is loaded.
-                            else {
-                                texture.once("update", setScaleFct);
+                            // Center the background image.
+                            else if (cardSideRef.options.background.picture_layout === 2)
+                            {
+                                const anchor = new PIXI.ObservablePoint(() => {}, null, 0.5, 0.5);
+                                sprite.anchor = anchor;
+                                sprite.x = this.data.card.width / 2;
+                                sprite.y = this.data.card.height / 2;
                             }
+                            // Zoom
+                            else if (cardSideRef.options.background.picture_layout === 4)
+                            {
+                                // We need to wait for the texture to be loaded
+                                // otherwise we don't have access to width and height
+                                // and cannot compute the new scale.
+                                const setScaleFct = () => {
+                                    const xscale = this.data.card.width / sprite.width;
+                                    const yscale = this.data.card.height / sprite.height;
+
+                                    // Keep the smallest scale to avoid becoming too big.
+                                    const scale = yscale < xscale ? yscale : xscale;
+                                    sprite.scale = new PIXI.Point(scale, scale);
+                                };
+                                // Either the texture has already been loaded, in that case
+                                // we set the scale right now...
+                                if (texture.source.hasLoaded) {
+                                    setScaleFct();
+                                }
+                                // Or we set a callback to adjust the scale when the texture
+                                // is loaded.
+                                else {
+                                    texture.once("update", setScaleFct);
+                                }
+                            }
+
+                            sprite.options.zIndex = -1000; // Far behind, as it is the background...
+                            cardSideRef.addChild(sprite);
+
+                            const graphic_border = new PIXI.Graphics();
+                            graphic_border.stroke({ width: this.data.card.border, color: 0x000000 });
+                            graphic_border.options = {};
+                            graphic_border.options.zIndex = 990;
+
+                            if (this.data.card.layout.rounded)
+                                graphic_border.roundRect(0, 0, this.data.card.width, this.data.card.height, 20);
+                            else
+                                graphic_border.rect(0, 0, this.data.card.width, this.data.card.height);
+                            cardSideRef.addChild(graphic_border);
+
+                            // Removed next time we draw the background.
+                            this.graphics.bg_components = [graphic_border, sprite];
+                            this.sortByZIndex();
+                            hasBackground = true;
+                        } else {
+                            console.warn("Failed to load background picture, using default background color instead.");
                         }
-
-                        sprite.options.zIndex = -1000; // Far behind, as it is the background...
-                        cardSideRef.addChild(sprite);
-
-                        const graphic_border = new PIXI.Graphics();
-                        graphic_border.stroke({ width: this.data.card.border, color: 0x000000 });
-                        graphic_border.options = {};
-                        graphic_border.options.zIndex = 990;
-
-                        if (this.data.card.layout.rounded)
-                            graphic_border.roundRect(0, 0, this.data.card.width, this.data.card.height, 20);
-                        else
-                            graphic_border.rect(0, 0, this.data.card.width, this.data.card.height);
-                        cardSideRef.addChild(graphic_border);
-
-                        // Removed next time we draw the background.
-                        this.graphics.bg_components = [graphic_border, sprite];
-                        this.sortByZIndex();
-                        hasBackground = true;
                     }
                 }
                 if (!hasBackground) {

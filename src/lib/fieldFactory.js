@@ -299,16 +299,37 @@ function createFingerprintField(options)
 
 async function createTextureFromDataUrl(url) {
     const normalizedUrl = normalizeDataUrl(url);
+
+    if (typeof normalizedUrl !== 'string' || normalizedUrl.length === 0) {
+        throw new Error("createTextureFromDataUrl: invalid image source");
+    }
+
     try
     {
         const loadedResource = await PIXI.Assets.load(normalizedUrl);
         return ensureTexture(loadedResource, normalizedUrl);
     }
-    catch
+    catch (firstError)
     {
-        await PIXI.Assets.unload(normalizedUrl);
-        const loadedResource = await PIXI.Assets.load(normalizedUrl);
-        return ensureTexture(loadedResource, normalizedUrl);
+        try {
+            await PIXI.Assets.unload(normalizedUrl);
+        }
+        catch {
+            // Best effort: unload can fail when source was never cached.
+        }
+
+        try {
+            const loadedResource = await PIXI.Assets.load(normalizedUrl);
+            return ensureTexture(loadedResource, normalizedUrl);
+        }
+        catch (secondError) {
+            const reason = (secondError && secondError.message)
+                || (firstError && firstError.message)
+                || String(secondError || firstError || 'unknown error');
+            const error = new Error(`createTextureFromDataUrl: failed to load image texture (${reason})`);
+            error.cause = secondError || firstError;
+            throw error;
+        }
     }
 }
 
@@ -330,32 +351,60 @@ function normalizeDataUrl(url) {
     return normalized;
 }
 
+function isRenderableTexture(texture) {
+    return (texture instanceof PIXI.Texture)
+        && texture.destroyed !== true
+        && texture.source !== null
+        && texture.source !== undefined;
+}
+
 function ensureTexture(resource, sourceUrl) {
-    if (resource instanceof PIXI.Texture) {
+    if (isRenderableTexture(resource)) {
         return resource;
     }
 
-    if (resource && resource.texture instanceof PIXI.Texture) {
+    if (resource && isRenderableTexture(resource.texture)) {
         return resource.texture;
     }
 
+    let createdTexture;
+
     try {
-        return PIXI.Texture.from(resource);
+        createdTexture = PIXI.Texture.from(resource);
     }
     catch {
-        return PIXI.Texture.from(sourceUrl);
+        createdTexture = PIXI.Texture.from(sourceUrl);
     }
+
+    if (isRenderableTexture(createdTexture)) {
+        return createdTexture;
+    }
+
+    throw new Error("createTextureFromDataUrl: loaded texture has no valid source");
 }
 
 async function createPictureField(options, createOpt)
 {
     options.type = 'picture';
-    let texture;
+    let texture = undefined;
     if (options.value) {
-        texture = await createTextureFromDataUrl(options.value);
-    } else {
+        try {
+            texture = await createTextureFromDataUrl(options.value);
+        }
+        catch (error) {
+            console.error("createPictureField: failed to create texture from provided value", error);
+        }
+    }
+    if (!texture) {
+        console.warn("createPictureField: No texture could be created from the provided value. Using a white texture as fallback.");
         texture = PIXI.Texture.WHITE;
     }
+
+    if (!isRenderableTexture(texture)) {
+        console.warn("createPictureField: Invalid texture source after loading. Using a white texture as fallback.");
+        texture = PIXI.Texture.WHITE;
+    }
+
     const fieldContainer = new PIXI.Container();
     const sprite = new PIXI.Sprite(texture);
 
