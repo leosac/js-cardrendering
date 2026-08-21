@@ -17,6 +17,67 @@ class Fields {
         this.cardside = cardside;
     }
 
+    setNestedProperty(target, propertyPath, value) {
+        const path = propertyPath.split('.').map((segment) => segment.trim()).filter((segment) => segment !== '');
+        if (path.length === 0) {
+            return;
+        }
+
+        let current = target;
+        for (let idx = 0; idx < path.length - 1; ++idx) {
+            const key = path[idx];
+            if (current[key] === undefined || current[key] === null || typeof current[key] !== 'object') {
+                current[key] = {};
+            }
+            current = current[key];
+        }
+
+        current[path[path.length - 1]] = value;
+    }
+
+    isConditionalRenderingMatch(currentValue, condition) {
+        if (currentValue === condition) {
+            return true;
+        }
+        if (currentValue === undefined || currentValue === null || condition === undefined || condition === null) {
+            return false;
+        }
+        return String(currentValue) === String(condition);
+    }
+
+    applyConditionalRenderings(options) {
+        if (!options || typeof options !== 'object') {
+            return options;
+        }
+
+        const conditionalRenderings =
+            options.ConditionalRenderings ??
+            options.conditionalRenderings ??
+            options.conditionalRenderingEntries;
+        if (!conditionalRenderings) {
+            return options;
+        }
+
+        const rules = Array.isArray(conditionalRenderings) ? conditionalRenderings : [conditionalRenderings];
+        rules.forEach((rule) => {
+            if (!rule || typeof rule !== 'object') {
+                return;
+            }
+
+            const {condition, targetProperty} = rule;
+            const resolvedValue = (rule.value !== undefined) ? rule.value : rule.propertyValue;
+            if (!targetProperty || typeof targetProperty !== 'string') {
+                return;
+            }
+
+            if (this.isConditionalRenderingMatch(options.value, condition)) {
+                this.setNestedProperty(options, targetProperty, resolvedValue);
+            }
+        });
+
+        return options;
+    }
+
     cleanHighlights() {
         if (this.cardside.graphics.highlights !== undefined)
         {
@@ -116,6 +177,8 @@ class Fields {
         } else {
             position = {x: 0, y: 0};
         }
+
+        this.applyConditionalRenderings(options);
 
         if (options.type === 'label') {
             field = createTextField({

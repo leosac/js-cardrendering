@@ -37,4 +37,61 @@ describe('fields.js', () => {
             expect(fields.resolveMacros("$EXPLODE(1,%%MyField)", {myfield: "AA,BB,CC,DD"})).toBe("BB");
         });
     });
+
+    describe('applyConditionalRenderings', () => {
+        var fields = new Fields(undefined);
+
+        test('should apply conditionalRenderingEntries with propertyValue', () => {
+            const options = {
+                value: 'toto',
+                color: 0,
+                conditionalRenderingEntries: [
+                    {
+                        condition: 'toto',
+                        targetProperty: 'color',
+                        propertyValue: 'blue'
+                    }
+                ]
+            };
+
+            fields.applyConditionalRenderings(options);
+            expect(options.color).toBe('blue');
+        });
+
+        test('should apply ConditionalRenderings with value', () => {
+            const options = {
+                value: 'toto',
+                fontStyle: 'Normal',
+                ConditionalRenderings: [
+                    {
+                        condition: 'toto',
+                        targetProperty: 'fontStyle',
+                        value: 'Bold'
+                    }
+                ]
+            };
+
+            fields.applyConditionalRenderings(options);
+            expect(options.fontStyle).toBe('Bold');
+        });
+
+        test('should support dotted targetProperty paths', () => {
+            const options = {
+                value: 'toto',
+                border: {
+                    color: 0
+                },
+                conditionalRenderingEntries: [
+                    {
+                        condition: 'toto',
+                        targetProperty: 'border.color',
+                        propertyValue: 255
+                    }
+                ]
+            };
+
+            fields.applyConditionalRenderings(options);
+            expect(options.border.color).toBe(255);
+        });
+    });
 });

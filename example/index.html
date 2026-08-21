@@ -184,6 +184,74 @@
             });
           }
 
+          function loadTemplate4() {
+            loadTemplate({
+              background: {
+                color: '#f5f5f5'
+              },
+              fields: [
+                {
+                  type: 'label',
+                  useMacros: false,
+                  name: 'status',
+                  value: 'VIP',
+                  color: '#000000',
+                  colorFill: -1,
+                  fontFamily: 'Verdana',
+                  fontSize: '28pt',
+                  fontStyle: 'Normal',
+                  align: 'TopLeft',
+                  scaleFont: false,
+                  autoSize: false,
+                  wordBreak: false,
+                  maxLength: 0,
+                  width: 200,
+                  height: 50,
+                  x: 30,
+                  y: 40,
+                  conditionalRenderingEntries: [
+                    {
+                      condition: 'VIP',
+                      targetProperty: 'color',
+                      propertyValue: '#0055ff'
+                    }
+                  ]
+                },
+                {
+                  type: 'label',
+                  useMacros: false,
+                  name: 'badge',
+                  value: 'ACTIVE',
+                  color: '#222222',
+                  colorFill: '#c8ffc8',
+                  fontFamily: 'Verdana',
+                  fontSize: '20pt',
+                  fontStyle: 'Normal',
+                  align: 'MiddleCenter',
+                  scaleFont: false,
+                  autoSize: false,
+                  wordBreak: false,
+                  maxLength: 0,
+                  width: 220,
+                  height: 60,
+                  x: 30,
+                  y: 120,
+                  border: {
+                    width: 1,
+                    color: '#333333'
+                  },
+                  conditionalRenderingEntries: [
+                    {
+                      condition: 'ACTIVE',
+                      targetProperty: 'border.color',
+                      propertyValue: '#0a8f08'
+                    }
+                  ]
+                }
+              ]
+            });
+          }
+
           loadTemplate();
         </script>
       </div>
@@ -193,6 +261,7 @@
         <p><button onclick="loadTemplate1()">Template 1: Red card with Label and QR Code</button></p>
         <p><button onclick="loadTemplate2()">Template 2: Blue card with Shapes</button></p>
         <p><button onclick="loadTemplate3()">Template 3: Out of range single Shape</button></p>
+        <p><button onclick="loadTemplate4()">Template 4: Conditional rendering on two labels</button></p>
       </div>
     </div>
 
