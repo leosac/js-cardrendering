@@ -35,7 +35,20 @@ class Fields {
         current[path[path.length - 1]] = value;
     }
 
-    isConditionalRenderingMatch(currentValue, condition) {
+    isConditionalRenderingMatch(currentValue, condition, useRegex = false) {
+        if (useRegex) {
+            if (currentValue === undefined || currentValue === null || condition === undefined || condition === null) {
+                return false;
+            }
+            try {
+                const regex = new RegExp(String(condition));
+                return regex.test(String(currentValue));
+            } catch (e) {
+                console.warn('Invalid regex in conditional rendering.', condition, e);
+                return false;
+            }
+        }
+
         if (currentValue === condition) {
             return true;
         }
@@ -66,11 +79,12 @@ class Fields {
 
             const {condition, targetProperty} = rule;
             const resolvedValue = (rule.value !== undefined) ? rule.value : rule.propertyValue;
+            const useRegex = rule.isRegex === true || rule.regex === true;
             if (!targetProperty || typeof targetProperty !== 'string') {
                 return;
             }
 
-            if (this.isConditionalRenderingMatch(options.value, condition)) {
+            if (this.isConditionalRenderingMatch(options.value, condition, useRegex)) {
                 this.setNestedProperty(options, targetProperty, resolvedValue);
             }
         });

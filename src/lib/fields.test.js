@@ -93,5 +93,59 @@ describe('fields.js', () => {
             fields.applyConditionalRenderings(options);
             expect(options.border.color).toBe(255);
         });
+
+        test('should support regex condition with isRegex', () => {
+            const options = {
+                value: 'VIP-1234',
+                color: '#000000',
+                conditionalRenderingEntries: [
+                    {
+                        condition: '^VIP-\\d+$',
+                        isRegex: true,
+                        targetProperty: 'color',
+                        propertyValue: '#0055ff'
+                    }
+                ]
+            };
+
+            fields.applyConditionalRenderings(options);
+            expect(options.color).toBe('#0055ff');
+        });
+
+        test('should keep default regex behavior (case-sensitive)', () => {
+            const options = {
+                value: 'vip',
+                fontStyle: 'Normal',
+                conditionalRenderingEntries: [
+                    {
+                        condition: '^VIP$',
+                        isRegex: true,
+                        targetProperty: 'fontStyle',
+                        propertyValue: 'Bold'
+                    }
+                ]
+            };
+
+            fields.applyConditionalRenderings(options);
+            expect(options.fontStyle).toBe('Normal');
+        });
+
+        test('should ignore invalid regex condition', () => {
+            const options = {
+                value: 'VIP',
+                color: '#000000',
+                conditionalRenderingEntries: [
+                    {
+                        condition: '[invalid',
+                        isRegex: true,
+                        targetProperty: 'color',
+                        propertyValue: '#0055ff'
+                    }
+                ]
+            };
+
+            fields.applyConditionalRenderings(options);
+            expect(options.color).toBe('#000000');
+        });
     });
 });
