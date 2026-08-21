@@ -4,8 +4,8 @@
  * @license GNU LGPL version 3
  **/
 import * as PIXI from "pixi.js";
-import { createCanvas } from "canvas";
 import bwipjs from 'bwip-js';
+import { createPlatformCanvas } from './canvas';
 import { decimalToHexColor, hexColorToSignedNumber, pixelToInch, inchToMillimeter } from "./convert";
 import CardHelper from './helpers';
 
@@ -136,7 +136,7 @@ async function createBwipSprint(options, bwopts, dpi = 300) {
         }
 
         if (bwipjs.toCanvas) {
-            const canvas = createCanvas(height, width);
+            const canvas = createPlatformCanvas(height, width);
             bwipjs.toCanvas(canvas, bwopts);
             pngDataURL = canvas.toDataURL('image/png');
             height = canvas.height;

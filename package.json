@@ -4,13 +4,21 @@
   "description": "Card Rendering engine for CR-80 cards and more",
   "main": "dist/cardrendering.node.js",
   "browser": "dist/cardrendering.js",
+  "exports": {
+    ".": {
+      "browser": "./dist/cardrendering.js",
+      "default": "./dist/cardrendering.node.js"
+    }
+  },
+  "files": [
+    "dist"
+  ],
   "directories": {
     "example": "example"
   },
   "dependencies": {
     "bwip-js": "^4.11.1",
-    "canvas": "^3.2.3",
-    "esm": "^3.2.25"
+    "canvas": "^3.2.3"
   },
   "devDependencies": {
     "@babel/core": "^8.0.1",
@@ -40,7 +48,10 @@
     }
   },
   "scripts": {
-    "build": "webpack",
+    "build": "webpack --config webpack.config.js",
+    "build:browser": "webpack --config webpack.config.js --config-name browser",
+    "build:node": "webpack --config webpack.config.js --config-name node",
+    "lint": "eslint .",
     "test": "jest"
   },
   "repository": {

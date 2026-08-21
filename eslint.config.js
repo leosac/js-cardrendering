@@ -17,15 +17,17 @@ const compat = new FlatCompat({
 
 module.exports = defineConfig([{
     extends: compat.extends("eslint:recommended"),
+    ignores: ["dist/**"],
 
     languageOptions: {
         globals: {
+            ...globals.browser,
             ...globals.node,
             requestAnimationFrame: "readonly",
         },
 
         sourceType: "module",
-        ecmaVersion: 10,
+        ecmaVersion: "latest",
 
         parserOptions: {
             ecmaFeatures: {

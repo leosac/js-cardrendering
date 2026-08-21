@@ -3,13 +3,43 @@ const webpack = require('webpack');
 const ESLintPlugin = require('eslint-webpack-plugin');
 const HtmlWebpackPlugin = require('html-webpack-plugin');
 
+function createBabelRule(targets) {
+  return {
+    test: /\.js$/,
+    include: path.resolve(__dirname, 'src'),
+    use: {
+      loader: 'babel-loader',
+      options: {
+        presets: [[
+          '@babel/preset-env',
+          targets ? { targets } : {}
+        ]]
+      }
+    }
+  };
+}
+
 const nodeConfig = {
+  name: 'node',
   entry: './src/lib/index.js',
+  mode: 'production',
   target: 'node',
+  cache: {
+    type: 'filesystem'
+  },
+  externalsPresets: {
+    node: true
+  },
+  module: {
+    rules: [createBabelRule({ node: 'current' })]
+  },
   output: {
     filename: 'cardrendering.node.js',
-    library: 'cardrendering',
-    libraryTarget: 'umd',
+    globalObject: 'this',
+    library: {
+      name: 'cardrendering',
+      type: 'umd'
+    },
     path: path.resolve(__dirname, 'dist')
   },
   plugins: [
@@ -25,12 +55,23 @@ const nodeConfig = {
 };
 
 const browserConfig = {
+  name: 'browser',
   entry: './src/lib/index.js',
+  mode: 'production',
   target: 'web',
+  cache: {
+    type: 'filesystem'
+  },
+  module: {
+    rules: [createBabelRule()]
+  },
   output: {
     filename: 'cardrendering.js',
-    library: 'cardrendering',
-    libraryTarget: 'umd',
+    globalObject: 'this',
+    library: {
+      name: 'cardrendering',
+      type: 'umd'
+    },
     path: path.resolve(__dirname, 'dist'),
   },
   plugins: [

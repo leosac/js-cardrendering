@@ -1,4 +1,18 @@
-import {describe, expect, test} from '@jest/globals';
+import {describe, expect, jest, test} from '@jest/globals';
+
+jest.mock('pixi.js', () => ({}));
+jest.mock('./fieldFactory', () => ({
+    createFingerprintField: jest.fn(),
+    createCircleShapeField: jest.fn(),
+    createPictureField: jest.fn(),
+    createQRCodeField: jest.fn(),
+    createRectangleShapeField: jest.fn(),
+    createTextField: jest.fn(),
+    createBarcodeField: jest.fn(),
+    createPDF417Field: jest.fn(),
+    createDatamatrixField: jest.fn()
+}));
+
 import Fields from './fields';
 
 describe('fields.js', () => {

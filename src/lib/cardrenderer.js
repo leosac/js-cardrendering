@@ -4,7 +4,7 @@
  * @license GNU LGPL version 3
  **/
 import * as PIXI from "pixi.js";
-import { createCanvas } from "canvas";
+import { createPlatformCanvas } from './canvas';
 import { hexColorToSignedNumber, inchToPixel, inchToMillimeter, pixelToInch } from './convert';
 import { createTextureFromDataUrl } from './fieldFactory';
 import Fields from './fields';
@@ -532,7 +532,7 @@ class CardRenderer {
 
         this.graphics.renderer.render(this.graphics.stage);
 
-        const resizedCanvas = createCanvas(this.graphics.renderer.canvas.width / 2, this.graphics.renderer.canvas.height / 2);
+        const resizedCanvas = createPlatformCanvas(this.graphics.renderer.canvas.width / 2, this.graphics.renderer.canvas.height / 2);
         const resizedContext = resizedCanvas.getContext("2d");
 
         if (this.data.grid.ruler)
