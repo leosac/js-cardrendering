@@ -17,7 +17,7 @@ const compat = new FlatCompat({
 
 module.exports = defineConfig([{
     extends: compat.extends("eslint:recommended"),
-    ignores: ["dist/**"],
+    ignores: ["dist/**", "example/dist/**"],
 
     languageOptions: {
         globals: {

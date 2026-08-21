@@ -1,7 +1,41 @@
 const path = require('path');
+const TerserPlugin = require('terser-webpack-plugin');
 const webpack = require('webpack');
 const ESLintPlugin = require('eslint-webpack-plugin');
 const HtmlWebpackPlugin = require('html-webpack-plugin');
+
+const libraryOutput = {
+  globalObject: 'this',
+  library: {
+    name: 'cardrendering',
+    type: 'umd'
+  }
+};
+
+const webPerformance = {
+  maxAssetSize: 1024 * 1024,
+  maxEntrypointSize: 1024 * 1024
+};
+
+const webOptimization = {
+  minimize: true,
+  splitChunks: false,
+  runtimeChunk: false,
+  minimizer: [
+    new TerserPlugin({
+      extractComments: false
+    })
+  ]
+};
+
+const webExternals = {
+  'pixi.js': {
+    root: 'PIXI',
+    commonjs: 'pixi.js',
+    commonjs2: 'pixi.js',
+    amd: 'pixi.js'
+  }
+};
 
 function createBabelRule(targets) {
   return {
@@ -16,6 +50,41 @@ function createBabelRule(targets) {
         ]]
       }
     }
+  };
+}
+
+function createWebPlugins(extraPlugins = []) {
+  return [
+    new webpack.optimize.LimitChunkCountPlugin({
+      maxChunks: 1,
+    }),
+    new ESLintPlugin(),
+    ...extraPlugins
+  ];
+}
+
+function createWebConfig({ name, outputPath, clean = false, extraPlugins = [] }) {
+  return {
+    name,
+    entry: './src/lib/index.js',
+    mode: 'production',
+    target: 'web',
+    cache: {
+      type: 'filesystem'
+    },
+    module: {
+      rules: [createBabelRule()]
+    },
+    output: {
+      clean,
+      filename: 'cardrendering.js',
+      ...libraryOutput,
+      path: outputPath,
+    },
+    plugins: createWebPlugins(extraPlugins),
+    externals: webExternals,
+    performance: webPerformance,
+    optimization: webOptimization
   };
 }
 
@@ -34,12 +103,9 @@ const nodeConfig = {
     rules: [createBabelRule({ node: 'current' })]
   },
   output: {
+    clean: true,
     filename: 'cardrendering.node.js',
-    globalObject: 'this',
-    library: {
-      name: 'cardrendering',
-      type: 'umd'
-    },
+    ...libraryOutput,
     path: path.resolve(__dirname, 'dist')
   },
   plugins: [
@@ -54,45 +120,25 @@ const nodeConfig = {
   }
 };
 
-const browserConfig = {
+const browserConfig = createWebConfig({
   name: 'browser',
-  entry: './src/lib/index.js',
-  mode: 'production',
-  target: 'web',
-  cache: {
-    type: 'filesystem'
-  },
-  module: {
-    rules: [createBabelRule()]
-  },
-  output: {
-    filename: 'cardrendering.js',
-    globalObject: 'this',
-    library: {
-      name: 'cardrendering',
-      type: 'umd'
-    },
-    path: path.resolve(__dirname, 'dist'),
-  },
-  plugins: [
-    new webpack.optimize.LimitChunkCountPlugin({
-      maxChunks: 1,
-    }),
-    new ESLintPlugin(),
+  outputPath: path.resolve(__dirname, 'dist')
+});
+
+const exampleConfig = createWebConfig({
+  name: 'example',
+  outputPath: path.resolve(__dirname, 'example', 'dist'),
+  clean: true,
+  extraPlugins: [
     new HtmlWebpackPlugin({
       title: 'JS Card Rendering',
       template: 'example/index.html',
+      filename: 'index.html',
       scriptLoading: 'blocking',
-      inject: false
+      inject: false,
+      pixiScriptPath: '../../node_modules/pixi.js/dist/pixi.min.js'
     })
-  ],
-  externals: {
-    '@pixi/node': '@pixi/node',
-    'pixi.js': 'pixi.js'
-  },
-  optimization: {
-    minimize: false
-  }
-};
+  ]
+});
 
-module.exports = [nodeConfig, browserConfig];
+module.exports = [nodeConfig, browserConfig, exampleConfig];

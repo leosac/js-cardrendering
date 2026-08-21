@@ -87,6 +87,12 @@ npm install
 npm run build
 ```
 
+### Build the example page
+```bash
+npm run build:example
+```
+This writes fixed files to `example/dist/index.html` and `example/dist/cardrendering.js`.
+
 ### Run tests
 ```bash
 npm run test

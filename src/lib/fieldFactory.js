@@ -136,7 +136,7 @@ async function createBwipSprint(options, bwopts, dpi = 300) {
         }
 
         if (bwipjs.toCanvas) {
-            const canvas = createPlatformCanvas(height, width);
+            const canvas = createPlatformCanvas(width, height);
             bwipjs.toCanvas(canvas, bwopts);
             pngDataURL = canvas.toDataURL('image/png');
             height = canvas.height;

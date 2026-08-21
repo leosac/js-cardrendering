@@ -1,6 +1,6 @@
 {
   "name": "@leosac/cardrendering",
-  "version": "1.10.6",
+  "version": "1.11.0",
   "description": "Card Rendering engine for CR-80 cards and more",
   "main": "dist/cardrendering.node.js",
   "browser": "dist/cardrendering.js",
@@ -50,6 +50,7 @@
   "scripts": {
     "build": "webpack --config webpack.config.js",
     "build:browser": "webpack --config webpack.config.js --config-name browser",
+    "build:example": "webpack --config webpack.config.js --config-name example",
     "build:node": "webpack --config webpack.config.js --config-name node",
     "lint": "eslint .",
     "test": "jest"
