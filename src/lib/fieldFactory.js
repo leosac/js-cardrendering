@@ -489,6 +489,31 @@ function createRectangleShapeField(options)
     return fieldContainer;
 }
 
+function createTriangleShapeField(options)
+{
+    options.type = 'triangle';
+    const fieldContainer = new PIXI.Container();
+    const triangle = new PIXI.Graphics();
+    fieldContainer.options = options;
+    let alpha = 1;
+    if (options.color === -1) {
+        alpha = 0;
+    }
+    triangle.moveTo(0, options.height)
+            .lineTo(options.width / 2, 0)
+            .lineTo(options.width, options.height)
+            .closePath()
+            .fill({color: hexColorToSignedNumber(options.color), alpha: alpha});
+    setFieldBorder(triangle, options.border);
+    fieldContainer.position.set(options.x, options.y);
+    if (options.rotation != 0)
+    {
+        fieldContainer.rotation = options.rotation;
+    }
+    fieldContainer.addChild(triangle);
+    return fieldContainer;
+}
+
 function createCircleShapeField(options)
 {
     options.type = 'circle';
@@ -513,7 +538,7 @@ function createCircleShapeField(options)
 
 export {
     createFingerprintField, createCircleShapeField, createPictureField,
-    createQRCodeField, createRectangleShapeField, createTextField,
+    createQRCodeField, createRectangleShapeField, createTextField, createTriangleShapeField,
     createBarcodeField, createPDF417Field, createDatamatrixField,
     createTextureFromDataUrl
 };

@@ -6,7 +6,7 @@
 import * as PIXI from "pixi.js";
 import {
     createFingerprintField, createCircleShapeField, createPictureField,
-    createQRCodeField, createRectangleShapeField, createTextField,
+    createQRCodeField, createRectangleShapeField, createTextField, createTriangleShapeField,
     createBarcodeField, createPDF417Field, createDatamatrixField
 } from './fieldFactory';
 
@@ -312,6 +312,22 @@ class Fields {
             });
         } else if (options.type === 'circle') {
             field = createCircleShapeField({
+                useMacros: false,
+                color: 0xffffff,
+                width: 75,
+                height: 75,
+                x: Math.round(position.x),
+                y: Math.round(position.y),
+                zIndex: 0,
+                rotation: 0,
+                border: {
+                    width: 1,
+                    color: 0x000000
+                },
+                ...options
+            });
+        } else if (options.type === 'triangle') {
+            field = createTriangleShapeField({
                 useMacros: false,
                 color: 0xffffff,
                 width: 75,
