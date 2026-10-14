@@ -2,25 +2,116 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://leosac.com/schemas/cardrendering/json-schema.json",
   "title": "JS-CardRendering template",
-  "description": "The parsed JSON string returned by CardRenderer#toJson().",
+  "description": "A persisted card template containing layout metadata and one or more card sides.",
   "type": "object",
   "required": [
-    "background",
-    "fields"
+    "layout",
+    "sides"
   ],
   "properties": {
-    "background": {
-      "$ref": "#/$defs/background"
+    "layout": {
+      "$ref": "#/$defs/layout"
     },
-    "fields": {
-      "type": "array",
-      "items": {
-        "$ref": "#/$defs/field"
-      }
+    "sides": {
+      "$ref": "#/$defs/sides"
     }
   },
   "additionalProperties": false,
   "$defs": {
+    "layout": {
+      "type": "object",
+      "required": [
+        "size",
+        "orientation"
+      ],
+      "properties": {
+        "size": {
+          "enum": [
+            "cr80",
+            "cr79",
+            "cr100",
+            "res_4to3",
+            "res_3to2",
+            "res_8to5",
+            "res_5to3",
+            "res_16to9",
+            "custom"
+          ]
+        },
+        "orientation": {
+          "enum": [
+            "landscape",
+            "portrait"
+          ]
+        },
+        "rounded": {
+          "type": "boolean"
+        },
+        "dpi": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "width": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "height": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "assets": {
+          "type": "object",
+          "properties": {
+            "safetyarea": {
+              "type": "boolean"
+            },
+            "contactchip": {
+              "type": "boolean"
+            },
+            "magstripe_1to2": {
+              "type": "boolean"
+            },
+            "magstripe_5to16": {
+              "type": "boolean"
+            },
+            "luggagetagslot": {
+              "type": "boolean"
+            }
+          },
+          "additionalProperties": true
+        }
+      },
+      "additionalProperties": true
+    },
+    "sides": {
+      "type": "object",
+      "minProperties": 1,
+      "patternProperties": {
+        "^.+$": {
+          "$ref": "#/$defs/cardSide"
+        }
+      },
+      "additionalProperties": false
+    },
+    "cardSide": {
+      "type": "object",
+      "required": [
+        "background",
+        "fields"
+      ],
+      "properties": {
+        "background": {
+          "$ref": "#/$defs/background"
+        },
+        "fields": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/field"
+          }
+        }
+      },
+      "additionalProperties": false
+    },
     "color": {
       "description": "A CSS-style hexadecimal color, a PIXI numeric color, or -1 for transparent fills.",
       "anyOf": [

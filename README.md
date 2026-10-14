@@ -11,36 +11,44 @@ Related projects using *js-cardrendering*:
 
 ## Usage
 ```js
-const tpl = {
-  background: {
-    color: '#ff0000'
+const template = {
+  layout: {
+    size: 'cr80',
+    orientation: 'landscape'
   },
-  fields: [
-    {
-      type: 'label',
-      autoSize: true,
-      color: '#000000',
-      value: 'My first card',
-      width: 46,
-      height: 18,
-      x: 80,
-      y: 50
-    },
-    {
-      type: 'qrcode',
-      value: 'https://www.leosac.com',
-      width: 132,
-      height: 132,
-      x: 250,
-      y: 100,
+  sides: {
+    front: {
+      background: {
+        color: '#ff0000'
+      },
+      fields: [
+        {
+          type: 'label',
+          autoSize: true,
+          color: '#000000',
+          value: 'My first card',
+          width: 46,
+          height: 18,
+          x: 80,
+          y: 50
+        },
+        {
+          type: 'qrcode',
+          value: 'https://www.leosac.com',
+          width: 132,
+          height: 132,
+          x: 250,
+          y: 100
+        }
+      ]
     }
-  ]
+  }
 };
 ```
 
-Templates returned by `CardRenderer#toJson()` can be validated with the
-[JSON Schema](./json-schema.json). The schema is also included in the npm
-package as `json-schema.json`.
+The [JSON Schema](./json-schema.json) validates the persisted `template`.
+`CardRenderer#toJson()` returns one card side, such as
+`template.sides.front`.
 
 ### Node
 `npm install @leosac/cardrendering --save`
@@ -58,7 +66,7 @@ const renderer = new CardRenderer({
     ruler: true
   }
 });
-renderer.createCardStage({size: 'cr80', orientation: 'landscape'}, tpl);
+renderer.createCardStage(template.layout, template.sides.front);
 renderer.animate();
 ```
 
@@ -75,7 +83,7 @@ const renderer = new cardrendering.CardRenderer({
     ruler: true
   }
 });
-renderer.createCardStage({size: 'cr80', orientation: 'landscape'}, tpl);
+renderer.createCardStage(template.layout, template.sides.front);
 renderer.animate();
 ```
 
