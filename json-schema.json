@@ -1,0 +1,562 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://leosac.com/schemas/cardrendering/json-schema.json",
+  "title": "JS-CardRendering template",
+  "description": "The parsed JSON string returned by CardRenderer#toJson().",
+  "type": "object",
+  "required": [
+    "background",
+    "fields"
+  ],
+  "properties": {
+    "background": {
+      "$ref": "#/$defs/background"
+    },
+    "fields": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/field"
+      }
+    }
+  },
+  "additionalProperties": false,
+  "$defs": {
+    "color": {
+      "description": "A CSS-style hexadecimal color, a PIXI numeric color, or -1 for transparent fills.",
+      "anyOf": [
+        {
+          "type": "string",
+          "pattern": "^#[0-9a-fA-F]{6}$"
+        },
+        {
+          "type": "integer",
+          "minimum": -1,
+          "maximum": 16777215
+        }
+      ]
+    },
+    "border": {
+      "type": "object",
+      "required": [
+        "width",
+        "color"
+      ],
+      "properties": {
+        "width": {
+          "type": "number",
+          "minimum": 0
+        },
+        "color": {
+          "$ref": "#/$defs/color"
+        }
+      },
+      "additionalProperties": true
+    },
+    "background": {
+      "type": "object",
+      "properties": {
+        "color": {
+          "$ref": "#/$defs/color"
+        }
+      },
+      "additionalProperties": true
+    },
+    "conditionalRendering": {
+      "type": "object",
+      "required": [
+        "condition",
+        "targetProperty"
+      ],
+      "properties": {
+        "condition": {
+          "type": "string"
+        },
+        "isRegex": {
+          "type": "boolean"
+        },
+        "targetProperty": {
+          "type": "string",
+          "minLength": 1
+        },
+        "propertyValue": true,
+        "value": true
+      },
+      "anyOf": [
+        {
+          "required": [
+            "propertyValue"
+          ]
+        },
+        {
+          "required": [
+            "value"
+          ]
+        }
+      ],
+      "additionalProperties": true
+    },
+    "fieldBase": {
+      "type": "object",
+      "required": [
+        "type",
+        "useMacros",
+        "x",
+        "y",
+        "zIndex",
+        "rotation"
+      ],
+      "properties": {
+        "type": {
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        },
+        "useMacros": {
+          "type": "boolean"
+        },
+        "x": {
+          "type": "number"
+        },
+        "y": {
+          "type": "number"
+        },
+        "zIndex": {
+          "type": "number"
+        },
+        "rotation": {
+          "type": "number"
+        },
+        "conditionalRenderings": {
+          "$ref": "#/$defs/conditionalRenderings"
+        },
+        "conditionalRenderingEntries": {
+          "$ref": "#/$defs/conditionalRenderings"
+        },
+        "ConditionalRenderings": {
+          "$ref": "#/$defs/conditionalRenderings"
+        }
+      },
+      "additionalProperties": true
+    },
+    "conditionalRenderings": {
+      "oneOf": [
+        {
+          "$ref": "#/$defs/conditionalRendering"
+        },
+        {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/conditionalRendering"
+          }
+        }
+      ]
+    },
+    "sizedField": {
+      "allOf": [
+        {
+          "$ref": "#/$defs/fieldBase"
+        },
+        {
+          "required": [
+            "width",
+            "height"
+          ],
+          "properties": {
+            "width": {
+              "type": "number",
+              "minimum": 0
+            },
+            "height": {
+              "type": "number",
+              "minimum": 0
+            }
+          }
+        }
+      ]
+    },
+    "label": {
+      "allOf": [
+        {
+          "$ref": "#/$defs/sizedField"
+        },
+        {
+          "required": [
+            "type",
+            "value",
+            "color",
+            "colorFill",
+            "fontFamily",
+            "fontSize",
+            "fontStyle",
+            "align",
+            "scaleFont",
+            "autoSize",
+            "wordBreak",
+            "maxLength",
+            "border"
+          ],
+          "properties": {
+            "type": {
+              "const": "label"
+            },
+            "value": {
+              "type": "string"
+            },
+            "color": {
+              "$ref": "#/$defs/color"
+            },
+            "colorFill": {
+              "$ref": "#/$defs/color"
+            },
+            "fontFamily": {
+              "type": "string"
+            },
+            "fontSize": {
+              "anyOf": [
+                {
+                  "type": "number",
+                  "exclusiveMinimum": 0
+                },
+                {
+                  "type": "string",
+                  "minLength": 1
+                }
+              ]
+            },
+            "fontStyle": {
+              "enum": [
+                "Normal",
+                "Italic",
+                "Bold"
+              ]
+            },
+            "align": {
+              "enum": [
+                "TopLeft",
+                "TopCenter",
+                "TopRight",
+                "MiddleLeft",
+                "MiddleCenter",
+                "MiddleRight",
+                "BottomLeft",
+                "BottomCenter",
+                "BottomRight"
+              ]
+            },
+            "scaleFont": {
+              "anyOf": [
+                {
+                  "type": "boolean"
+                },
+                {
+                  "enum": [
+                    "always",
+                    "exceed"
+                  ]
+                }
+              ]
+            },
+            "autoSize": {
+              "type": "boolean"
+            },
+            "wordBreak": {
+              "type": "boolean"
+            },
+            "maxLength": {
+              "type": "number",
+              "minimum": 0
+            },
+            "border": {
+              "$ref": "#/$defs/border"
+            }
+          }
+        }
+      ]
+    },
+    "picture": {
+      "allOf": [
+        {
+          "$ref": "#/$defs/sizedField"
+        },
+        {
+          "required": [
+            "type",
+            "value",
+            "border"
+          ],
+          "properties": {
+            "type": {
+              "const": "picture"
+            },
+            "value": {
+              "type": "string",
+              "minLength": 1
+            },
+            "border": {
+              "$ref": "#/$defs/border"
+            }
+          }
+        }
+      ]
+    },
+    "encodedField": {
+      "allOf": [
+        {
+          "$ref": "#/$defs/sizedField"
+        },
+        {
+          "required": [
+            "value",
+            "color"
+          ],
+          "properties": {
+            "value": {
+              "type": "string"
+            },
+            "color": {
+              "$ref": "#/$defs/color"
+            },
+            "colorFill": {
+              "$ref": "#/$defs/color"
+            }
+          }
+        }
+      ]
+    },
+    "barcode": {
+      "allOf": [
+        {
+          "$ref": "#/$defs/encodedField"
+        },
+        {
+          "required": [
+            "type",
+            "fontFamily"
+          ],
+          "properties": {
+            "type": {
+              "const": "barcode"
+            },
+            "fontFamily": {
+              "type": "string",
+              "minLength": 1
+            }
+          }
+        }
+      ]
+    },
+    "pdf417": {
+      "allOf": [
+        {
+          "$ref": "#/$defs/encodedField"
+        },
+        {
+          "required": [
+            "type",
+            "fontSize",
+            "ecLevel"
+          ],
+          "properties": {
+            "type": {
+              "const": "pdf417"
+            },
+            "fontSize": {
+              "type": "number",
+              "exclusiveMinimum": 0
+            },
+            "ecLevel": {
+              "type": "integer",
+              "minimum": 0
+            }
+          }
+        }
+      ]
+    },
+    "datamatrix": {
+      "allOf": [
+        {
+          "$ref": "#/$defs/encodedField"
+        },
+        {
+          "required": [
+            "type",
+            "sizeIdx",
+            "scheme"
+          ],
+          "properties": {
+            "type": {
+              "const": "datamatrix"
+            },
+            "sizeIdx": {
+              "type": "integer",
+              "minimum": -3,
+              "maximum": 29
+            },
+            "scheme": {
+              "enum": [
+                0,
+                6
+              ]
+            }
+          }
+        }
+      ]
+    },
+    "qrcode": {
+      "allOf": [
+        {
+          "$ref": "#/$defs/encodedField"
+        },
+        {
+          "required": [
+            "type",
+            "ecLevel"
+          ],
+          "properties": {
+            "type": {
+              "const": "qrcode"
+            },
+            "ecLevel": {
+              "enum": [
+                "L",
+                "M",
+                "Q",
+                "H"
+              ]
+            }
+          }
+        }
+      ]
+    },
+    "shape": {
+      "allOf": [
+        {
+          "$ref": "#/$defs/sizedField"
+        },
+        {
+          "required": [
+            "color",
+            "border"
+          ],
+          "properties": {
+            "color": {
+              "$ref": "#/$defs/color"
+            },
+            "border": {
+              "$ref": "#/$defs/border"
+            }
+          }
+        }
+      ]
+    },
+    "rectangle": {
+      "allOf": [
+        {
+          "$ref": "#/$defs/shape"
+        },
+        {
+          "properties": {
+            "type": {
+              "const": "rectangle"
+            }
+          }
+        }
+      ]
+    },
+    "circle": {
+      "allOf": [
+        {
+          "$ref": "#/$defs/shape"
+        },
+        {
+          "properties": {
+            "type": {
+              "const": "circle"
+            }
+          }
+        }
+      ]
+    },
+    "triangle": {
+      "allOf": [
+        {
+          "$ref": "#/$defs/shape"
+        },
+        {
+          "properties": {
+            "type": {
+              "const": "triangle"
+            }
+          }
+        }
+      ]
+    },
+    "fingerprint": {
+      "allOf": [
+        {
+          "$ref": "#/$defs/sizedField"
+        },
+        {
+          "required": [
+            "type",
+            "autoRequest",
+            "targets",
+            "border"
+          ],
+          "properties": {
+            "type": {
+              "const": "fingerprint"
+            },
+            "autoRequest": {
+              "type": "boolean"
+            },
+            "targets": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            },
+            "border": {
+              "$ref": "#/$defs/border"
+            }
+          }
+        }
+      ]
+    },
+    "field": {
+      "oneOf": [
+        {
+          "$ref": "#/$defs/label"
+        },
+        {
+          "$ref": "#/$defs/picture"
+        },
+        {
+          "$ref": "#/$defs/barcode"
+        },
+        {
+          "$ref": "#/$defs/pdf417"
+        },
+        {
+          "$ref": "#/$defs/datamatrix"
+        },
+        {
+          "$ref": "#/$defs/qrcode"
+        },
+        {
+          "$ref": "#/$defs/rectangle"
+        },
+        {
+          "$ref": "#/$defs/circle"
+        },
+        {
+          "$ref": "#/$defs/triangle"
+        },
+        {
+          "$ref": "#/$defs/fingerprint"
+        }
+      ]
+    }
+  }
+}

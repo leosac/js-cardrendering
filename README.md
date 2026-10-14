@@ -38,6 +38,10 @@ const tpl = {
 };
 ```
 
+Templates returned by `CardRenderer#toJson()` can be validated with the
+[JSON Schema](./json-schema.json). The schema is also included in the npm
+package as `json-schema.json`.
+
 ### Node
 `npm install @leosac/cardrendering --save`
 
