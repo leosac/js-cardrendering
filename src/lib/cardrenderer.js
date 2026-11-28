@@ -86,16 +86,6 @@ class CardRenderer {
     }
 
     destroy(doptions = true) {
-        // Remove event listeners first (prevents accumulation on reuse)
-        if (this.graphics.card) {
-            this.graphics.card.off('mousedown');
-            this.graphics.card.off('touchstart');
-            this.graphics.card.off('mouseup');
-            this.graphics.card.off('touchend');
-            this.graphics.card.off('mousemove');
-            this.graphics.card.off('touchmove');
-        }
-        
         // Clear callbacks
         this.options.onError = null;
         this.options.onChange = null;
@@ -120,7 +110,7 @@ class CardRenderer {
         }
         
         // Clear graphics reference
-        this.graphics = {};
+        this.graphics = {stage: null};
     }
 
     handleOnError(error) {
