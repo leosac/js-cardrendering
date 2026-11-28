@@ -86,21 +86,41 @@ class CardRenderer {
     }
 
     destroy(doptions = true) {
+        // Remove event listeners first (prevents accumulation on reuse)
+        if (this.graphics.card) {
+            this.graphics.card.off('mousedown');
+            this.graphics.card.off('touchstart');
+            this.graphics.card.off('mouseup');
+            this.graphics.card.off('touchend');
+            this.graphics.card.off('mousemove');
+            this.graphics.card.off('touchmove');
+        }
+        
+        // Clear callbacks
         this.options.onError = null;
         this.options.onChange = null;
         this.features = null;
         this.data = null;
+        
+        // Handle graphics destruction
         if (this.graphics.stage) {
             if (!this.options.stage) {
+                // Internal stage - safe to destroy completely
                 this.graphics.stage.destroy(doptions);
                 this.graphics.stage = null;
             } else {
-                this.options.stage.children.forEach((f) => {
-                    f.destroy(doptions);
-                    this.options.stage.removeChildren();
-                })
+                // Shared stage (from pooling) - only remove our card, don't destroy stage
+                if (this.graphics.card && this.graphics.stage.children.includes(this.graphics.card)) {
+                    this.graphics.stage.removeChild(this.graphics.card);
+                }
+                if (this.graphics.card) {
+                    this.graphics.card.destroy(doptions);
+                }
             }
         }
+        
+        // Clear graphics reference
+        this.graphics = {};
     }
 
     handleOnError(error) {

@@ -733,6 +733,16 @@ class Fields {
         if (this.cardside.data.fields.selected.length > 0)
         {
             this.cardside.data.fields.selected.forEach((f) => {
+                // Remove all listeners before destroying field
+                f.off('mousedown');
+                f.off('touchstart');
+                f.off('mouseup');
+                f.off('mouseupoutside');
+                f.off('touchend');
+                f.off('touchendoutside');
+                f.off('mousemove');
+                f.off('touchmove');
+                
                 f.parent.removeChild(f);
             })
             this.unselectField();
