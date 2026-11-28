@@ -1,0 +1,74 @@
+const {jest: mockJest} = require('@jest/globals');
+
+class Container {
+    constructor() {
+        this.children = [];
+        this.position = {x: 0, y: 0, set: (x, y) => { this.position.x = x; this.position.y = y; }};
+        this.scale = {x: 1, y: 1};
+        this.events = {};
+        this.destroy = mockJest.fn();
+    }
+    get x() { return this.position.x; }
+    set x(value) { this.position.x = value; }
+    get y() { return this.position.y; }
+    set y(value) { this.position.y = value; }
+    addChild(child) { this.children.push(child); child.parent = this; return child; }
+    removeChild(child) { this.children = this.children.filter(item => item !== child); }
+    removeChildren() { this.children = []; }
+    getChildAt(index) { return this.children[index]; }
+    on(name, callback) { this.events[name] = callback; return this; }
+}
+
+class Graphics extends Container {
+    constructor() {
+        super();
+        for (const name of ['rect', 'roundRect', 'ellipse', 'moveTo', 'lineTo', 'closePath', 'fill', 'stroke']) {
+            this[name] = mockJest.fn(() => this);
+        }
+    }
+}
+
+class Texture {
+    constructor(width = 100, height = 50) {
+        this.width = width;
+        this.height = height;
+        this.source = {hasLoaded: true, once: mockJest.fn()};
+    }
+    static from() { return new Texture(); }
+}
+Texture.WHITE = new Texture(1, 1);
+
+class Sprite extends Container {
+    constructor(texture) {
+        super();
+        this.texture = texture;
+        this.width = texture.width;
+        this.height = texture.height;
+        this.anchor = {set: mockJest.fn()};
+    }
+    static from(texture) { return new Sprite(texture); }
+}
+
+class Text extends Container {
+    constructor({text, style}) {
+        super();
+        this.text = text;
+        this.style = style || {};
+        this.width = 20;
+        this.height = 10;
+        this.anchor = {set: mockJest.fn()};
+    }
+}
+
+class Point {
+    constructor(x, y) { this.x = x; this.y = y; }
+}
+
+module.exports = {
+    Container, Graphics, Texture, Sprite, Text, Point,
+    ObservablePoint: class extends Point {
+        constructor(...args) { super(args[2], args[3]); }
+    },
+    Assets: {load: mockJest.fn(), unload: mockJest.fn()},
+    autoDetectRenderer: mockJest.fn()
+};

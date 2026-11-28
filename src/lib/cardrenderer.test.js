@@ -1,0 +1,272 @@
+import {beforeEach, describe, expect, jest, test} from '@jest/globals';
+import * as PIXI from 'pixi.js';
+import CardRenderer from './cardrenderer';
+
+jest.mock('pixi.js', () => require('./__mocks__/pixi'));
+
+function makeRenderer(options = {}) {
+    const renderer = {resize: jest.fn(), render: jest.fn(), canvas: {width: 200, height: 100}};
+    return new CardRenderer({renderer, grid: {ruler: false}, ...options});
+}
+
+beforeEach(() => {
+    jest.clearAllMocks();
+});
+
+describe('card rendering', () => {
+    test('creates a stage with portrait dimensions, background, fields and grid', async () => {
+        const onFieldAdded = jest.fn();
+        const card = makeRenderer({onFieldAdded, grid: {ruler: false, enabled: true, rows: 2, columns: 2}});
+        await card.createCardStage({size: 'cr80', orientation: 'portrait', dpi: 100}, {
+            background: {color: '#123456'},
+            fields: [{type: 'rectangle', name: 'box', x: 4, y: 5, width: 20, height: 10}]
+        });
+
+        expect(card.data.card.width).toBe(213);
+        expect(card.data.card.height).toBe(338);
+        expect(card.graphics.renderer.resize).toHaveBeenCalledWith(215, 340);
+        expect(card.graphics.grid.children).toHaveLength(4);
+        expect(onFieldAdded).toHaveBeenCalledTimes(1);
+        expect(card.getTemplate()).toEqual({
+            background: {color: '#123456'},
+            fields: [expect.objectContaining({type: 'rectangle', name: 'box', x: 4, y: 5})]
+        });
+        expect(JSON.parse(card.toJson())).toEqual(card.getTemplate());
+        expect(card.animateOnce()).toBe(true);
+        expect(card.graphics.renderer.render).toHaveBeenCalledWith(card.graphics.stage);
+        card.features.grid.cleanGrid();
+        expect(card.graphics.grid).toBeNull();
+    });
+
+    test('uses fallback size, fits a narrow canvas and forwards interaction events', async () => {
+        const down = jest.fn(), up = jest.fn(), move = jest.fn(), error = jest.fn();
+        const card = makeRenderer({
+            canvas: {parentNode: {offsetWidth: 100}},
+            interaction: true, onCardClickDown: down, onCardClickUp: up, onCardMouseMove: move, onError: error,
+            grid: {ruler: true}
+        });
+        await card.createCardStage({size: 'unknown', orientation: 'landscape', dpi: 100}, {
+            background: {}, fields: [{type: 'unknown'}]
+        });
+        expect(card.data.card.layout.size).toBe('cr80');
+        expect(card.data.grid.ruler).toBe(false);
+        expect(card.graphics.renderer.resize.mock.calls[0][0]).toBeCloseTo(100);
+        expect(error).toHaveBeenCalledWith('errorDuringFieldGeneration');
+        const event = {};
+        card.graphics.card.events.mousedown(event);
+        card.graphics.card.events.touchend(event);
+        card.graphics.card.events.mousemove(event);
+        expect(down).toHaveBeenCalledWith(event, card);
+        expect(up).toHaveBeenCalledWith(event, card);
+        expect(move).toHaveBeenCalledWith(event, card, undefined, undefined);
+    });
+
+    test('draws rulers and safety area and passes rulers to pointer handler', async () => {
+        const move = jest.fn();
+        const card = makeRenderer({interaction: true, onCardMouseMove: move, grid: {ruler: true}});
+        await card.createCardStage({size: 'cr80', orientation: 'landscape', dpi: 10, assets: {safetyarea: true}}, {background: {}});
+        expect(card.graphics.stage.children).toHaveLength(3);
+        expect(card.graphics.card.children.some(child => child.roundRect && child.roundRect.mock.calls.some(call => call[0] === 15))).toBe(true);
+        card.graphics.card.events.touchmove('event');
+        expect(move).toHaveBeenCalledWith('event', card, expect.any(PIXI.Container), expect.any(PIXI.Container));
+    });
+
+    test.each([
+        [3, sprite => { expect(sprite.width).toBe(338); expect(sprite.height).toBe(213); }],
+        [2, sprite => { expect(sprite.x).toBe(169); expect(sprite.y).toBe(106.5); }],
+        [4, sprite => { expect(sprite.scale.x).toBeCloseTo(3.38); expect(sprite.scale.y).toBeCloseTo(3.38); }]
+    ])('places a background image with layout %s', async (layout, check) => {
+        PIXI.Assets.load.mockResolvedValue(new PIXI.Texture());
+        const card = makeRenderer();
+        await card.createCardStage({size: 'cr80', orientation: 'landscape', dpi: 100}, {
+            background: {picture: ' image.png ', picture_layout: layout}
+        });
+        expect(PIXI.Assets.load).toHaveBeenCalledWith('image.png');
+        const sprite = card.graphics.card.children.find(child => child instanceof PIXI.Sprite);
+        check(sprite);
+        expect(sprite.options.zIndex).toBe(-1000);
+    });
+
+    test('updates named fields case-insensitively and resolves calculated values', async () => {
+        const card = makeRenderer();
+        await card.createCardStage({size: 'cr80', orientation: 'landscape', dpi: 100}, {
+            background: {},
+            fields: [
+                {type: 'label', name: 'name', value: 'old'},
+                {type: 'label', name: 'initial', value: '$SUB(0,1,%%Name)', useMacros: true}
+            ]
+        });
+        await card.setCardData({NAME: 'Alice'});
+        const fields = card.getTemplate().fields;
+        expect(fields.find(f => f.name === 'name').value).toBe('Alice');
+        expect(fields.find(f => f.name === 'initial').value).toBe('A');
+    });
+
+    test('destroys owned stages but keeps an external stage', async () => {
+        const owned = makeRenderer();
+        expect(owned.animateOnce()).toBe(false);
+        await owned.createCardStage({size: 'cr80', orientation: 'landscape', dpi: 10});
+        const stage = owned.graphics.stage;
+        owned.destroy();
+        expect(stage.destroy).toHaveBeenCalledWith(true);
+        expect(owned.graphics.stage).toBeNull();
+
+        const externalStage = new PIXI.Container();
+        const external = makeRenderer({stage: externalStage});
+        await external.createCardStage({size: 'cr80', orientation: 'landscape', dpi: 10});
+        const child = external.graphics.card;
+        external.destroy(false);
+        expect(child.destroy).toHaveBeenCalledWith(false);
+        expect(externalStage.destroy).not.toHaveBeenCalled();
+    });
+
+    test('selects, aligns, copies, pastes and deletes fields', async () => {
+        const change = jest.fn(), selection = jest.fn();
+        const card = makeRenderer({onChange: change, onSelectionChanged: selection});
+        await card.createCardStage({size: 'cr80', orientation: 'landscape', dpi: 100}, {background: {}});
+        const fields = card.features.fields;
+        const first = await fields.createField({type: 'rectangle', x: 10, y: 20, width: 20, height: 10});
+        const second = await fields.createField({type: 'rectangle', x: 50, y: 60, width: 10, height: 20});
+        first.width = 20; first.height = 10;
+        second.width = 10; second.height = 20;
+        fields.selectField(first);
+        fields.selectField(second);
+        fields.selectField(first);
+        expect(card.data.fields.selected).toEqual([first, second]);
+        fields.alignSelectedField('right');
+        expect(first.position.x).toBe(40);
+        expect(second.position.x).toBe(50);
+        fields.alignSelectedField('top');
+        expect(second.position.y).toBe(20);
+        fields.copyField();
+        expect(card.data.fields.clipboard).toHaveLength(2);
+        expect(card.data.fields.clipboard[0]).not.toBe(first.options);
+        fields.unselectField();
+        expect(card.data.fields.selected).toEqual([]);
+        expect(await fields.pasteField(80, 90)).toBe(true);
+        expect(card.data.fields.selected).toHaveLength(2);
+        expect(card.data.fields.selected[0].options).toMatchObject({x: 80, y: 90});
+        expect(await fields.pasteField(0, 0)).toBe(false);
+        fields.deleteField();
+        expect(card.data.fields.selected).toEqual([]);
+        expect(card.getTemplate().fields).toHaveLength(2);
+        expect(change).toHaveBeenCalled();
+        expect(selection).toHaveBeenCalled();
+    });
+
+    test.each([
+        ['left', [{x: 10, y: 20}, {x: 10, y: 60}]],
+        ['bottom', [{x: 10, y: 70}, {x: 50, y: 60}]],
+        ['vertical', [{x: 25, y: 20}, {x: 30, y: 60}]],
+        ['horizontal', [{x: 10, y: 45}, {x: 50, y: 40}]]
+    ])('aligns selected fields to %s', (alignment, expected) => {
+        const card = makeRenderer();
+        card.data.fields.selected = [
+            {options: {x: 10, y: 20, width: 20, height: 10}, position: {x: 10, y: 20}},
+            {options: {x: 50, y: 60, width: 10, height: 20}, position: {x: 50, y: 60}}
+        ];
+        card.features.fields.alignSelectedField(alignment);
+        expect(card.data.fields.selected.map(f => f.position)).toEqual(expected);
+    });
+
+    test('recreates an updated field and preserves selection', async () => {
+        const card = makeRenderer();
+        await card.createCardStage({size: 'cr80', orientation: 'landscape', dpi: 100}, {background: {}});
+        const fields = card.features.fields;
+        const original = await fields.createField({type: 'rectangle', x: 2, y: 3, width: 20, height: 10});
+        original.width = 20; original.height = 10;
+        fields.selectField(original);
+        await fields.updateField({color: '#ff0000'});
+        const updated = card.data.fields.selected[0];
+        expect(original.destroy).toHaveBeenCalled();
+        expect(updated).not.toBe(original);
+        expect(updated.options.color).toBe('#ff0000');
+        expect(updated.selected).toBeDefined();
+    });
+
+    test('routes field pointer events and selects only fully enclosed fields', async () => {
+        const start = jest.fn(), end = jest.fn(), move = jest.fn();
+        const card = makeRenderer({interaction: true, onFieldDragStart: start, onFieldDragEnd: end, onFieldDragMove: move});
+        await card.createCardStage({size: 'cr80', orientation: 'landscape', dpi: 100}, {background: {}});
+        const fields = card.features.fields;
+        const inside = await fields.createField({type: 'rectangle', width: 10, height: 10});
+        const outside = await fields.createField({type: 'rectangle', width: 10, height: 10});
+        inside.width = outside.width = 10; inside.height = outside.height = 10;
+        inside.getBounds = () => ({x: 1, y: 1, width: 10, height: 10});
+        outside.getBounds = () => ({x: 15, y: 15, width: 10, height: 10});
+        fields.selectFieldsInArea({getBounds: () => ({x: 0, y: 0, width: 20, height: 20})});
+        expect(card.data.fields.selected).toEqual([inside]);
+        inside.events.touchstart('start');
+        inside.events.mouseupoutside('end');
+        inside.events.touchmove('move');
+        expect(start).toHaveBeenCalledWith('start', card, inside);
+        expect(end).toHaveBeenCalledWith('end', card, inside);
+        expect(move).toHaveBeenCalledWith('move', card, inside);
+    });
+
+    test('snaps movement to grid and converts coordinate units', () => {
+        const card = makeRenderer();
+        const fields = card.features.fields;
+        card.data.grid.step = 5;
+        const field = {options: {x: 0, y: 0}, position: {x: 0, y: 0}};
+        fields.moveField(field, 3, 0);
+        expect(field.position).toEqual({x: 0, y: 0});
+        fields.moveField(field, 5, 5);
+        expect(field.position).toEqual({x: 5, y: 5});
+        expect(field.options).toEqual({x: 5, y: 5});
+        expect(fields.pixelToUnit(85.6, 1000, 250)).toBe(21.4);
+        expect(fields.unitToPixel(85.6, 1000, 21.4)).toBe(250);
+        expect(fields.getMousePos({width: 200, height: 100, getBoundingClientRect: () => ({left: 10, top: 20, width: 100, height: 50})}, {clientX: 30, clientY: 40})).toEqual({x: 40, y: 40});
+    });
+
+    test('shows and clears alignment guides for matching field edges', async () => {
+        const card = makeRenderer();
+        await card.createCardStage({size: 'cr80', orientation: 'landscape', dpi: 100}, {background: {}});
+        card.graphics.card.width = 338;
+        card.graphics.card.height = 213;
+        const fields = card.features.fields;
+        const first = await fields.createField({type: 'rectangle', x: 10, y: 20, width: 20, height: 10});
+        await fields.createField({type: 'rectangle', x: 10, y: 20, width: 30, height: 15});
+        fields.highlightFieldPositions(first, {x: 10, y: 20});
+        expect(card.graphics.highlights.length).toBeGreaterThanOrEqual(2);
+        const highlights = [...card.graphics.highlights];
+        fields.cleanHighlights();
+        expect(card.graphics.highlights).toEqual([]);
+        highlights.forEach(highlight => {
+            expect(highlight.destroy).toHaveBeenCalledWith(true);
+            expect(card.graphics.card.children).not.toContain(highlight);
+        });
+    });
+
+    test('cuts selected fields and pastes them at canvas-relative mouse coordinates', async () => {
+        const card = makeRenderer();
+        await card.createCardStage({size: 'cr80', orientation: 'landscape', dpi: 100}, {background: {}});
+        const fields = card.features.fields;
+        const field = await fields.createField({type: 'rectangle', x: 10, y: 20, width: 20, height: 10});
+        field.width = 20; field.height = 10;
+        fields.selectField(field);
+        fields.cutField();
+        expect(field.destroy).toHaveBeenCalledWith(true);
+        expect(card.getTemplate().fields).toHaveLength(0);
+        const canvas = {width: 200, height: 100, getBoundingClientRect: () => ({left: 0, top: 0, width: 200, height: 100})};
+        await fields.pasteFieldAtMousePos({clientX: 51, clientY: 60}, canvas);
+        expect(card.getTemplate().fields[0]).toMatchObject({x: 50, y: 60});
+        expect(card.data.fields.selected).toHaveLength(1);
+    });
+
+    test('exports a scaled canvas without rulers', async () => {
+        const drawImage = jest.fn();
+        const canvas = {getContext: jest.fn().mockReturnValue({drawImage})};
+        global.document = {createElement: jest.fn().mockReturnValue(canvas)};
+        try {
+            const card = makeRenderer();
+            expect(card.createCanvas()).toBeUndefined();
+            await card.createCardStage({size: 'cr80', orientation: 'landscape', dpi: 100}, {background: {}});
+            expect(card.createCanvas()).toBe(canvas);
+            expect(canvas).toMatchObject({width: 100, height: 50});
+            expect(drawImage).toHaveBeenCalledWith(card.graphics.renderer.canvas, 0, 0, 100, 50);
+        } finally {
+            delete global.document;
+        }
+    });
+});

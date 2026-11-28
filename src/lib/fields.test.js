@@ -4,6 +4,7 @@ jest.mock('pixi.js', () => ({}));
 jest.mock('./fieldFactory', () => ({
     createFingerprintField: jest.fn(),
     createCircleShapeField: jest.fn(),
+    createTriangleShapeField: jest.fn(),
     createPictureField: jest.fn(),
     createQRCodeField: jest.fn(),
     createRectangleShapeField: jest.fn(),
@@ -14,6 +15,7 @@ jest.mock('./fieldFactory', () => ({
 }));
 
 import Fields from './fields';
+import * as factory from './fieldFactory';
 
 describe('fields.js', () => {
     describe('resolveMacros', () => {
@@ -131,6 +133,7 @@ describe('fields.js', () => {
         });
 
         test('should ignore invalid regex condition', () => {
+            const warn = jest.spyOn(console, 'warn').mockImplementation(() => {});
             const options = {
                 value: 'VIP',
                 color: '#000000',
@@ -146,6 +149,65 @@ describe('fields.js', () => {
 
             fields.applyConditionalRenderings(options);
             expect(options.color).toBe('#000000');
+            expect(warn).toHaveBeenCalled();
+            warn.mockRestore();
         });
+    });
+
+    test('handles nested conditional assignments and nonmatching rules', () => {
+        const fields = new Fields();
+        const options = {value: 42, border: null, conditionalRenderings: [
+            null, {condition: 42}, {condition: '42', targetProperty: 'border.color', value: 'blue'},
+            {condition: null, targetProperty: 'color', value: 'red'}
+        ]};
+        expect(fields.applyConditionalRenderings(options)).toMatchObject({border: {color: 'blue'}});
+        expect(options.color).toBeUndefined();
+        expect(fields.isConditionalRenderingMatch(null, 'null', true)).toBe(false);
+    });
+
+    test('resolves variables, substrings and missing macro results', () => {
+        const fields = new Fields();
+        const warn = jest.spyOn(console, 'warn').mockImplementation(() => {});
+        expect(fields.resolveMacros('Hello %%NAME', {name: 'Alice'})).toBe('Hello Alice');
+        expect(fields.resolveMacros('Hello %%MISSING', {})).toBe('Hello ');
+        expect(fields.resolveMacros('$SUB(1,3,%%name)', {name: 'Alice'})).toBe('lic');
+        expect(fields.resolveMacros('$EXPLODE(4,%%name)', {name: 'a,b'})).toBe('');
+        expect(fields.resolveMacros('$UNKNOWN(x)')).toBe('$UNKNOWN(x)');
+        expect(warn).toHaveBeenCalledTimes(2);
+        warn.mockRestore();
+    });
+
+    test.each([
+        ['label', 'createTextField'],
+        ['picture', 'createPictureField'],
+        ['barcode', 'createBarcodeField'],
+        ['pdf417', 'createPDF417Field'],
+        ['datamatrix', 'createDatamatrixField'],
+        ['qrcode', 'createQRCodeField'],
+        ['rectangle', 'createRectangleShapeField'],
+        ['circle', 'createCircleShapeField'],
+        ['triangle', 'createTriangleShapeField'],
+        ['fingerprint', 'createFingerprintField']
+    ])('creates %s fields with positioned, conditional options', async (type, factoryName) => {
+        const child = {on: jest.fn().mockReturnThis()};
+        factory[factoryName].mockReturnValueOnce(child);
+        const card = {
+            data: {grid: {scale: 2}, card: {layout: {dpi: 300}}},
+            graphics: {card: {addChild: jest.fn()}},
+            options: {}, sortByZIndex: jest.fn(), handleOnChange: jest.fn()
+        };
+        const fields = new Fields(card);
+        const result = await fields.createField({
+            type, value: 'VIP',
+            conditionalRenderingEntries: [{condition: 'VIP', targetProperty: 'color', value: '#123456'}]
+        }, {x: 4.4, y: 7.6});
+        expect(result).toBe(child);
+        expect(factory[factoryName]).toHaveBeenCalledWith(
+            expect.objectContaining({type, x: 4, y: 8, color: '#123456'}),
+            ...(['label', 'picture', 'barcode', 'pdf417', 'datamatrix', 'qrcode'].includes(type)
+                ? [type === 'label' ? 2 : type === 'picture' ? undefined : 300] : [])
+        );
+        expect(card.graphics.card.addChild).toHaveBeenCalledWith(child);
+        expect(card.handleOnChange).toHaveBeenCalled();
     });
 });
