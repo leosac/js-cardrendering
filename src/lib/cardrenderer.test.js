@@ -102,6 +102,35 @@ describe('card rendering', () => {
         expect(fields.find(f => f.name === 'initial').value).toBe('A');
     });
 
+    test('does not scale down to zero when the canvas container is hidden', async () => {
+        const card = makeRenderer({canvas: {parentNode: {offsetWidth: 0}}, grid: {ruler: true}});
+        await card.createCardStage({size: 'cr80', orientation: 'landscape', dpi: 100}, undefined, true);
+        expect(card.data.grid.scale).toBe(1);
+        expect(card.data.grid.ruler).toBe(true);
+        expect(card.graphics.renderer.resize.mock.calls[0][0]).toBeGreaterThan(0);
+    });
+
+    test('runs a single animation loop and allows restarting it once stopped', async () => {
+        const raf = jest.fn();
+        global.requestAnimationFrame = raf;
+        try {
+            const card = makeRenderer();
+            card.animate();
+            expect(raf).not.toHaveBeenCalled(); // no stage yet: loop stops immediately
+
+            await card.createCardStage({size: 'cr80', orientation: 'landscape', dpi: 10});
+            card.animate();
+            card.animate();
+            expect(raf).toHaveBeenCalledTimes(1);
+            expect(card.graphics.renderer.render).toHaveBeenCalledTimes(1);
+
+            raf.mock.calls[0][0]();
+            expect(raf).toHaveBeenCalledTimes(2);
+        } finally {
+            delete global.requestAnimationFrame;
+        }
+    });
+
     test('destroys owned stages but keeps an external stage', async () => {
         const owned = makeRenderer();
         expect(owned.animateOnce()).toBe(false);

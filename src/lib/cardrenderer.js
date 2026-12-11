@@ -191,7 +191,8 @@ class CardRenderer {
         if (this.options.canvas) {
             parentRectoContainer = this.options.canvas.parentNode;
         }
-        if (parentRectoContainer && width > parentRectoContainer.offsetWidth) {
+        // A hidden container (e.g. inactive tab) has no width: don't scale down to 0 in that case
+        if (parentRectoContainer && parentRectoContainer.offsetWidth > 0 && width > parentRectoContainer.offsetWidth) {
             this.data.grid.ruler = false;
             this.data.grid.scale = 1 - ((width - parentRectoContainer.offsetWidth) / width);
         } else {
@@ -376,14 +377,27 @@ class CardRenderer {
         return false;
     }
 
+    /**
+     * Start the rendering loop. Safe to call several times: only one loop runs at a time.
+     * The loop stops by itself when there is no stage anymore, and can then be restarted.
+     */
     animate() {
-        if (this.animateOnce()) {
-            if (typeof requestAnimationFrame === 'function') {
-                requestAnimationFrame(() => this.animate());
-            } else {
-                setImmediate(() => this.animate());
-            }
+        if (this._animating) {
+            return;
         }
+        this._animating = true;
+        const loop = () => {
+            if (this.animateOnce()) {
+                if (typeof requestAnimationFrame === 'function') {
+                    requestAnimationFrame(loop);
+                } else {
+                    setImmediate(loop);
+                }
+            } else {
+                this._animating = false;
+            }
+        };
+        loop();
     }
 
     /**
