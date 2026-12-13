@@ -304,6 +304,13 @@ async function createTextureFromDataUrl(url) {
         throw new Error("createTextureFromDataUrl: invalid image source");
     }
 
+    if (normalizedUrl.startsWith('data:')) {
+        // Data URLs (eg. holder photos) are unique per card: never put them in the global PIXI.Assets cache,
+        // which would keep every image (and its huge string key) forever. The texture is owned by the field
+        // and released with it.
+        return createUncachedTexture(normalizedUrl);
+    }
+
     try
     {
         const loadedResource = await PIXI.Assets.load(normalizedUrl);
@@ -331,6 +338,27 @@ async function createTextureFromDataUrl(url) {
             throw error;
         }
     }
+}
+
+async function createUncachedTexture(url) {
+    // Use the environment load parser (browser image loader, @pixi/node base64 loader, svg...) directly:
+    // PIXI.Assets.load() would keep the asset in Cache, in the loader promise cache and in the resolver
+    // (the latter even after Assets.unload()).
+    const loader = PIXI.Assets.loader;
+    const asset = { src: url, data: {} };
+    const parser = loader.parsers.find(p => p.load && p.test?.(url, asset, loader));
+    if (!parser) {
+        throw new Error("createTextureFromDataUrl: no loader available for this image type");
+    }
+    const texture = ensureTexture(await parser.load(url, asset, loader), url);
+    // The source is not shared: destroy it (and its GPU texture) together with the texture.
+    const source = texture.source;
+    texture.once('destroy', () => {
+        if (source && !source.destroyed) {
+            source.destroy();
+        }
+    });
+    return texture;
 }
 
 function normalizeDataUrl(url) {
