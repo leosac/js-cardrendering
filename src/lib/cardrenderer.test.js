@@ -76,15 +76,25 @@ describe('card rendering', () => {
         [2, sprite => { expect(sprite.x).toBe(169); expect(sprite.y).toBe(106.5); }],
         [4, sprite => { expect(sprite.scale.x).toBeCloseTo(3.38); expect(sprite.scale.y).toBeCloseTo(3.38); }]
     ])('places a background image with layout %s', async (layout, check) => {
-        PIXI.Assets.load.mockResolvedValue(new PIXI.Texture());
+        const imageParser = PIXI.Assets.loader.parsers[0];
+        imageParser.load.mockResolvedValue(new PIXI.Texture());
         const card = makeRenderer();
         await card.createCardStage({size: 'cr80', orientation: 'landscape', dpi: 100}, {
-            background: {picture: ' image.png ', picture_layout: layout}
+            background: {picture: ' data:image/png;base64,iVBORw0KGgo= ', picture_layout: layout}
         });
-        expect(PIXI.Assets.load).toHaveBeenCalledWith('image.png');
+        expect(imageParser.load).toHaveBeenCalledWith('data:image/png;base64,iVBORw0KGgo=', expect.anything(), PIXI.Assets.loader);
         const sprite = card.graphics.card.children.find(child => child instanceof PIXI.Sprite);
         check(sprite);
         expect(sprite.options.zIndex).toBe(-1000);
+    });
+
+    test('refuses to load a background picture that is not a data URL', async () => {
+        const card = makeRenderer();
+        await expect(card.createCardStage({size: 'cr80', orientation: 'landscape', dpi: 100}, {
+            background: {picture: 'http://169.254.169.254/latest/meta-data/', picture_layout: 3}
+        })).rejects.toThrow('unsupported image source');
+        expect(PIXI.Assets.load).not.toHaveBeenCalled();
+        expect(PIXI.Assets.loader.parsers[0].load).not.toHaveBeenCalled();
     });
 
     test('updates named fields case-insensitively and resolves calculated values', async () => {

@@ -10,30 +10,48 @@ import {
 jest.mock('pixi.js', () => require('./__mocks__/pixi'));
 jest.mock('bwip-js', () => ({toBuffer: jest.fn()}));
 
+const imageParser = PIXI.Assets.loader.parsers[0];
+const PNG = 'data:image/png;base64,iVBORw0KGgo=';
+
 beforeEach(() => {
     jest.clearAllMocks();
 });
 
 test('normalizes image data URLs and accepts textures wrapped in resources', async () => {
     const texture = new PIXI.Texture();
-    PIXI.Assets.load.mockResolvedValue({texture});
+    imageParser.load.mockResolvedValue({texture});
     await expect(createTextureFromDataUrl(' data:image/jpg;base64, AA \n BB ')).resolves.toBe(texture);
-    expect(PIXI.Assets.load).toHaveBeenCalledWith('data:image/jpeg;base64,AABB');
+    expect(imageParser.load).toHaveBeenCalledWith('data:image/jpeg;base64,AABB', expect.anything(), PIXI.Assets.loader);
+    expect(PIXI.Assets.load).not.toHaveBeenCalled();
     await expect(createTextureFromDataUrl('  ')).rejects.toThrow('invalid image source');
 });
 
-test('retries texture loading after evicting the failed resource', async () => {
-    const texture = new PIXI.Texture();
-    PIXI.Assets.load.mockRejectedValueOnce(new Error('first')).mockResolvedValueOnce(texture);
-    await expect(createTextureFromDataUrl('image.png')).resolves.toBe(texture);
-    expect(PIXI.Assets.unload).toHaveBeenCalledWith('image.png');
-    PIXI.Assets.load.mockRejectedValue(new Error('unavailable'));
-    await expect(createTextureFromDataUrl('bad.png')).rejects.toThrow('unavailable');
+test.each([
+    'image.png',
+    '/data/repository/x.png',
+    '../../etc/passwd',
+    'file:///etc/passwd',
+    'http://172.17.0.1:9999/red.png',
+    'https://example.com/a.png',
+    'blob:http://localhost/1234',
+    'data:text/html;base64,PGgxPg==',
+    'data:image/png,rawdata',
+    'data:image/png;base64,AA==\nhttp://x',
+    'data:image/png;base64,AA==#/etc/passwd'
+])('rejects non data URL image source %s without loading it', async (url) => {
+    await expect(createTextureFromDataUrl(url)).rejects.toThrow('unsupported image source');
+    expect(PIXI.Assets.load).not.toHaveBeenCalled();
+    expect(imageParser.load).not.toHaveBeenCalled();
+});
+
+test('reports data URL loading failures', async () => {
+    imageParser.load.mockRejectedValueOnce(new Error('corrupted'));
+    await expect(createTextureFromDataUrl(PNG)).rejects.toThrow('corrupted');
 });
 
 test('scales pictures down to fit bounds and preserves their placement', async () => {
-    PIXI.Assets.load.mockResolvedValue(new PIXI.Texture(200, 100));
-    const options = {value: 'image.png', x: 4, y: 8, rotation: 0.5, border: {width: 1, color: '#ff0000'}};
+    imageParser.load.mockResolvedValue(new PIXI.Texture(200, 100));
+    const options = {value: PNG, x: 4, y: 8, rotation: 0.5, border: {width: 1, color: '#ff0000'}};
     const field = await createPictureField(options, {autoSizeImg: true, maxWidth: 100, maxHeight: 100});
     expect(field.options).toMatchObject({width: 100, height: 50});
     expect(field.position).toMatchObject({x: 4, y: 8});
@@ -43,8 +61,8 @@ test('scales pictures down to fit bounds and preserves their placement', async (
 
 test('configures a picture once a pending texture finishes loading', async () => {
     const texture = new PIXI.Texture(0, 0);
-    PIXI.Assets.load.mockResolvedValue(texture);
-    const field = await createPictureField({value: 'image.png', width: 30, height: 40, x: 2, y: 3, rotation: 0, border: {width: 0}});
+    imageParser.load.mockResolvedValue(texture);
+    const field = await createPictureField({value: PNG, width: 30, height: 40, x: 2, y: 3, rotation: 0, border: {width: 0}});
     expect(field.options).toBeUndefined();
     expect(texture.source.once).toHaveBeenCalledWith('update', expect.any(Function));
     texture.source.once.mock.calls[0][1]();
@@ -62,12 +80,23 @@ test('creates a fingerprint placeholder with the requested size and border', () 
 test('uses a white texture if picture loading fails', async () => {
     const warn = jest.spyOn(console, 'warn').mockImplementation(() => {});
     const error = jest.spyOn(console, 'error').mockImplementation(() => {});
-    PIXI.Assets.load.mockRejectedValue(new Error('missing'));
-    const field = await createPictureField({value: 'bad', width: 20, height: 30, x: 0, y: 0, rotation: 0, border: {width: 0}});
+    imageParser.load.mockRejectedValue(new Error('missing'));
+    const field = await createPictureField({value: PNG, width: 20, height: 30, x: 0, y: 0, rotation: 0, border: {width: 0}});
     expect(field.children[0].texture).toBe(PIXI.Texture.WHITE);
     expect(field.options).toMatchObject({width: 20, height: 30});
     expect(error).toHaveBeenCalled();
     expect(warn).toHaveBeenCalled();
+    warn.mockRestore();
+    error.mockRestore();
+});
+
+test('uses a white texture and never loads a non data URL picture value', async () => {
+    const warn = jest.spyOn(console, 'warn').mockImplementation(() => {});
+    const error = jest.spyOn(console, 'error').mockImplementation(() => {});
+    const field = await createPictureField({value: 'a.png', width: 20, height: 30, x: 0, y: 0, rotation: 0, border: {width: 0}});
+    expect(field.children[0].texture).toBe(PIXI.Texture.WHITE);
+    expect(PIXI.Assets.load).not.toHaveBeenCalled();
+    expect(imageParser.load).not.toHaveBeenCalled();
     warn.mockRestore();
     error.mockRestore();
 });
@@ -110,7 +139,7 @@ test.each([
     ['datamatrix', createDatamatrixField, {sizeIdx: '24', scheme: '6'}, {bcid: 'gs1datamatrix', format: 'rectangle', version: '8x18'}]
 ])('generates %s with expected encoder options', async (type, create, extra, expected) => {
     bwipjs.toBuffer.mockResolvedValue(Buffer.from('png'));
-    PIXI.Assets.load.mockResolvedValue(new PIXI.Texture());
+    imageParser.load.mockResolvedValue(new PIXI.Texture());
     const options = {value: '12345', width: 120, height: 60, x: 7, y: 9, color: '#000000', rotation: 0, ...extra};
     const sprite = await create(options, 300);
     expect(bwipjs.toBuffer).toHaveBeenCalledWith(expect.objectContaining({

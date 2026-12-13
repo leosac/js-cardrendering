@@ -297,6 +297,8 @@ function createFingerprintField(options)
     return fieldContainer;
 }
 
+const SAFE_IMAGE_DATA_URL = /^data:image\/(?:png|jpeg|gif|webp|bmp|svg\+xml);base64,[A-Za-z0-9+/]+={0,2}$/i;
+
 async function createTextureFromDataUrl(url) {
     const normalizedUrl = normalizeDataUrl(url);
 
@@ -304,40 +306,17 @@ async function createTextureFromDataUrl(url) {
         throw new Error("createTextureFromDataUrl: invalid image source");
     }
 
-    if (normalizedUrl.startsWith('data:')) {
-        // Data URLs (eg. holder photos) are unique per card: never put them in the global PIXI.Assets cache,
-        // which would keep every image (and its huge string key) forever. The texture is owned by the field
-        // and released with it.
-        return createUncachedTexture(normalizedUrl);
+    // Pictures are embedded in templates/card data, which may come from untrusted callers (eg. the printing worker
+    // render API). Only inline base64 images are accepted: any other value (http(s) URL, file path, blob:...) would be
+    // fetched or opened by the loader, allowing SSRF, local file reads or crashing the Node.js process.
+    if (!SAFE_IMAGE_DATA_URL.test(normalizedUrl)) {
+        throw new Error("createTextureFromDataUrl: unsupported image source, only base64 image data URLs are allowed");
     }
 
-    try
-    {
-        const loadedResource = await PIXI.Assets.load(normalizedUrl);
-        return ensureTexture(loadedResource, normalizedUrl);
-    }
-    catch (firstError)
-    {
-        try {
-            await PIXI.Assets.unload(normalizedUrl);
-        }
-        catch {
-            // Best effort: unload can fail when source was never cached.
-        }
-
-        try {
-            const loadedResource = await PIXI.Assets.load(normalizedUrl);
-            return ensureTexture(loadedResource, normalizedUrl);
-        }
-        catch (secondError) {
-            const reason = (secondError && secondError.message)
-                || (firstError && firstError.message)
-                || String(secondError || firstError || 'unknown error');
-            const error = new Error(`createTextureFromDataUrl: failed to load image texture (${reason})`);
-            error.cause = secondError || firstError;
-            throw error;
-        }
-    }
+    // Data URLs (eg. holder photos) are unique per card: never put them in the global PIXI.Assets cache,
+    // which would keep every image (and its huge string key) forever. The texture is owned by the field
+    // and released with it.
+    return createUncachedTexture(normalizedUrl);
 }
 
 async function createUncachedTexture(url) {

@@ -33,6 +33,7 @@ class Texture {
         this.width = width;
         this.height = height;
         this.source = {hasLoaded: true, once: mockJest.fn()};
+        this.once = mockJest.fn();
     }
     static from() { return new Texture(); }
 }
@@ -69,6 +70,11 @@ module.exports = {
     ObservablePoint: class extends Point {
         constructor(...args) { super(args[2], args[3]); }
     },
-    Assets: {load: mockJest.fn(), unload: mockJest.fn()},
+    Assets: {
+        load: mockJest.fn(),
+        unload: mockJest.fn(),
+        // Single image load parser, used for (uncached) data URL textures.
+        loader: {parsers: [{name: 'mockImage', test: mockJest.fn(() => true), load: mockJest.fn()}]}
+    },
     autoDetectRenderer: mockJest.fn()
 };
