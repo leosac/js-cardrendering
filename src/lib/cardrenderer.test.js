@@ -112,6 +112,37 @@ describe('card rendering', () => {
         expect(fields.find(f => f.name === 'initial').value).toBe('A');
     });
 
+    test('generates QR codes from their content and the card data', async () => {
+        const card = makeRenderer();
+        const content = {type: 'vcard', firstName: '%%FirstName', lastName: '%%LastName'};
+        await card.createCardStage({size: 'cr80', orientation: 'landscape', dpi: 100}, {
+            background: {}, fields: [
+                {type: 'qrcode', name: 'Contact', content},
+                {type: 'qrcode', content: {type: 'phone', number: '%%Phone'}},
+                {type: 'qrcode', name: 'Raw', value: 'https://www.leosac.com'}
+            ]
+        });
+        const find = test => card.getTemplate().fields.find(test);
+        const contact = () => find(f => f.name === 'Contact');
+        const phone = () => find(f => f.content?.type === 'phone');
+        expect(card.getTemplate().fields).toHaveLength(3);
+        expect(contact().value).toContain('FN:%%FirstName %%LastName');
+        expect(phone().value).toBe('tel:%%Phone');
+
+        await card.setCardData({FirstName: 'Jane', LASTNAME: 'Doe', Phone: '12'});
+        expect(contact().value).toContain('FN:Jane Doe');
+        expect(contact().content).toEqual(content);
+        expect(phone().value).toBe('tel:12');
+        expect(find(f => f.name === 'Raw').value).toBe('https://www.leosac.com');
+
+        await card.setCardData({FirstName: 'Jane', Contact: 'from the application'});
+        expect(contact().value).toBe('from the application');
+        await card.setCardData({FirstName: 'John'});
+        expect(contact().value).toContain('FN:John');
+        expect(phone().value).toBe('');
+        expect(card.getTemplate().fields).toHaveLength(3);
+    });
+
     test('does not scale down to zero when the canvas container is hidden', async () => {
         const card = makeRenderer({canvas: {parentNode: {offsetWidth: 0}}, grid: {ruler: true}});
         await card.createCardStage({size: 'cr80', orientation: 'landscape', dpi: 100}, undefined, true);

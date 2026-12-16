@@ -6,5 +6,6 @@
 import CardRenderer from "./cardrenderer";
 import CardHelper from "./helpers";
 import { hexColorToSignedNumber, decimalToHexColor, a2hex, hex2a, inchToPixel, pixelToInch, inchToMillimeter, millimeterToInch } from "./convert";
+import { buildQRContent, getContentVariables } from "./qrContent";
 
-export { CardRenderer, CardHelper, hexColorToSignedNumber, decimalToHexColor, a2hex, hex2a, inchToPixel, pixelToInch, inchToMillimeter, millimeterToInch };
+export { CardRenderer, CardHelper, hexColorToSignedNumber, decimalToHexColor, a2hex, hex2a, inchToPixel, pixelToInch, inchToMillimeter, millimeterToInch, buildQRContent, getContentVariables };

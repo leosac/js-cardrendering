@@ -194,7 +194,8 @@ describe('fields.js', () => {
         const fields = new Fields(card);
         fields.selectField = jest.fn();
         fields.createField = jest.fn().mockResolvedValue({});
-        expect(await fields.pasteField(x, y)).toBe(true);
+        // The keydown and paste events both trigger it
+        expect(await Promise.all([fields.pasteField(x, y), fields.pasteField(x, y)])).toEqual([true, false]);
         expect(fields.createField.mock.calls).toEqual(clipboard.map((f, i) => [f, positions[i]]));
         expect(fields.selectField).toHaveBeenCalledTimes(2);
         expect(card.data.fields.clipboard).toBeNull();
@@ -241,7 +242,8 @@ describe('fields.js', () => {
         expect(factory[factoryName]).toHaveBeenCalledWith(
             expect.objectContaining({type, x: 4, y: 8, color: '#123456'}),
             ...(['label', 'picture', 'barcode', 'pdf417', 'datamatrix', 'qrcode'].includes(type)
-                ? [type === 'label' ? 2 : type === 'picture' ? undefined : 300] : [])
+                ? [type === 'label' ? 2 : type === 'picture' ? undefined : 300] : []),
+            ...(type === 'qrcode' ? [2] : [])
         );
         expect(card.graphics.card.addChild).toHaveBeenCalledWith(child);
         expect(card.handleOnChange).toHaveBeenCalled();

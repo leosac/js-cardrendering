@@ -8,7 +8,7 @@ import {
 } from './fieldFactory';
 
 jest.mock('pixi.js', () => require('./__mocks__/pixi'));
-jest.mock('bwip-js', () => ({toBuffer: jest.fn()}));
+jest.mock('bwip-js', () => ({toBuffer: jest.fn(), raw: jest.fn()}));
 
 const imageParser = PIXI.Assets.loader.parsers[0];
 const PNG = 'data:image/png;base64,iVBORw0KGgo=';
@@ -187,4 +187,31 @@ test.each([
     expect(field.children[0]).toMatchObject({width: 120, height: 60});
     // The field must accept children, as the selection box is added to it.
     expect(field).not.toBeInstanceOf(PIXI.Sprite);
+});
+
+test('draws a QR code with content in its configured box', async () => {
+    bwipjs.toBuffer.mockResolvedValue(Buffer.from('png'));
+    bwipjs.raw.mockReturnValue([{pixx: 61}]);
+    imageParser.load.mockResolvedValue(new PIXI.Texture());
+    const options = {value: 'BEGIN:VCARD', content: {type: 'vcard'}, width: 160, height: 120, x: 7, y: 9, color: '#000000', rotation: 0.5};
+    const field = await createQRCodeField(options, 300, 2);
+    expect(bwipjs.toBuffer.mock.calls[0][0]).toMatchObject({text: 'BEGIN:VCARD', scale: 4});
+    expect(field.options).toMatchObject({width: 160, height: 120});
+    expect(field).toMatchObject({x: 7, y: 9, rotation: 0.5});
+    expect(field.children[1]).toMatchObject({width: 120, height: 120, x: 20, y: 0});
+});
+
+test('keeps a QR code field whose content is empty', async () => {
+    const field = await createQRCodeField({value: '', content: {type: 'phone'}, width: 50, height: 50, x: 0, y: 0, color: '#000000'});
+    expect(field.options.content).toEqual({type: 'phone'});
+    expect(field.children).toHaveLength(1);
+    expect(bwipjs.toBuffer).not.toHaveBeenCalled();
+
+    // Text too long
+    const error = jest.spyOn(console, 'error').mockImplementation(() => {});
+    bwipjs.raw.mockImplementationOnce(() => { throw new Error('too long'); });
+    const tooLong = await createQRCodeField({...field.options, value: 'tel:1'});
+    expect(tooLong.children).toHaveLength(1);
+    expect(error).toHaveBeenCalled();
+    error.mockRestore();
 });

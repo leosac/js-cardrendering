@@ -122,9 +122,61 @@ function createTextField(options, scale = 1)
     return fieldContainer;
 }
 
+/**
+ * Encoded size, in pixels, so that each module has a whole number of pixels, at least as many as once rendered.
+ */
+function fitModules(bwopts, renderedSize) {
+    const modules = bwipjs.raw(bwopts)[0].pixx;
+    bwopts.scale = Math.max(2, Math.ceil(renderedSize / modules));
+    return modules * bwopts.scale;
+}
+
+/**
+ * Draw a QR code in its configured box, whatever the length of its text.
+ */
+async function createFixedQRCode(options, bwopts, renderScale) {
+    const fieldContainer = new PIXI.Container();
+    // Keeps the whole box selectable, even when there is nothing to draw
+    const box = new PIXI.Graphics();
+    box.rect(0, 0, options.width, options.height);
+    box.fill({color: 0xffffff, alpha: 0});
+    fieldContainer.addChild(box);
+
+    if (options.value) {
+        try {
+            const size = Math.min(options.width, options.height);
+            const encodedSize = fitModules(bwopts, size * renderScale);
+            const sprite = new PIXI.Sprite(await createTextureFromDataUrl((await encodeBwip(bwopts, encodedSize, encodedSize)).url));
+            sprite.width = size;
+            sprite.height = size;
+            sprite.position.set((options.width - size) / 2, (options.height - size) / 2);
+            fieldContainer.addChild(sprite);
+        } catch (e) {
+            // The text is too long, most likely
+            console.error("jscardrendering : Error during bwipjs generation", e);
+        }
+    }
+
+    fieldContainer.position.set(options.x, options.y);
+    fieldContainer.options = options;
+    if (options.rotation != 0) {
+        fieldContainer.rotation = options.rotation;
+    }
+    return fieldContainer;
+}
+
+async function encodeBwip(bwopts, width, height) {
+    if (bwipjs.toCanvas) {
+        const canvas = createPlatformCanvas(width, height);
+        bwipjs.toCanvas(canvas, bwopts);
+        return {url: canvas.toDataURL('image/png'), width: canvas.width, height: canvas.height};
+    }
+    const png = await bwipjs.toBuffer(bwopts);
+    return {url: "data:image/png;base64," + png.toString("base64"), width, height};
+}
+
 async function createBwipSprint(options, bwopts, dpi = 300) {
     try {
-        let pngDataURL;
         let height = (options.height) ? options.height : 100;
         let width = (options.width) ? options.width : 100;
         
@@ -135,17 +187,10 @@ async function createBwipSprint(options, bwopts, dpi = 300) {
             bwopts.width = inchToMillimeter(pixelToInch(width, dpi));
         }
 
-        if (bwipjs.toCanvas) {
-            const canvas = createPlatformCanvas(width, height);
-            bwipjs.toCanvas(canvas, bwopts);
-            pngDataURL = canvas.toDataURL('image/png');
-            height = canvas.height;
-            width = canvas.width;
-        } else {
-            const png = await bwipjs.toBuffer(bwopts);
-            pngDataURL = "data:image/png;base64," + png.toString("base64");
-        }
-        const texture = await createTextureFromDataUrl(pngDataURL);
+        const encoded = await encodeBwip(bwopts, width, height);
+        height = encoded.height;
+        width = encoded.width;
+        const texture = await createTextureFromDataUrl(encoded.url);
         const sprite = new PIXI.Sprite(texture);
         sprite.height = height;
         sprite.width = width;
@@ -180,7 +225,7 @@ async function createBarcodeField(options, dpi = 300)
     return await createBwipSprint(options, bwopts, dpi);
 }
 
-async function createQRCodeField(options, dpi = 300)
+async function createQRCodeField(options, dpi = 300, renderScale = 1)
 {
     options.type = 'qrcode';
     const bwopts = {
@@ -191,6 +236,9 @@ async function createQRCodeField(options, dpi = 300)
         barcolor: decimalToHexColor(hexColorToSignedNumber(options.color)),
         eclevel: options.ecLevel
     };
+    if (options.content) {
+        return await createFixedQRCode(options, bwopts, renderScale);
+    }
     return await createBwipSprint(options, bwopts, dpi);
 }
 

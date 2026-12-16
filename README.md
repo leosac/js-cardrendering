@@ -50,6 +50,47 @@ The [JSON Schema](./json-schema.json) validates the persisted `template`.
 `CardRenderer#toJson()` returns one card side, such as
 `template.sides.front`.
 
+### QR code content
+By default, a QR code holds the raw text or URI of its `value`. Set `content` to generate it from structured data instead:
+
+```js
+{
+  type: 'qrcode',
+  name: 'Contact',
+  ecLevel: 'M',
+  width: 180,
+  height: 180,
+  x: 230,
+  y: 60,
+  content: {
+    type: 'vcard',
+    firstName: '%%FirstName',
+    lastName: '%%LastName',
+    organization: 'Leosac',
+    email: '%%Email'
+  }
+}
+```
+
+| `content.type` | Properties (required ones in bold) |
+|---|---|
+| `vcard` | `firstName`, `lastName`, `organization` (**one of these three**), `jobTitle`, `phone`, `mobile`, `email`, `website`, `street`, `city`, `postalCode`, `region`, `country` |
+| `email` | **`address`**, `subject`, `body` |
+| `phone` | **`number`** |
+| `sms` | **`number`**, `message` |
+| `geo` | **`latitude`**, **`longitude`** |
+| `event` | **`title`**, **`start`**, `end`, `allDay`, `location`, `description` |
+
+Event dates look like `2026-12-31` or `2026-12-31 09:00`. Without a time zone, it is the local time of whoever scans the code.
+
+`setCardData` replaces the `%%Name` variables and escapes the values. Nothing is drawn if a required property ends up empty or invalid.
+A value provided for the QR code field itself (here `Contact`) has priority over the generated one.
+
+`value` is optional with `content`: it is generated when missing. If you change `content` without calling `setCardData`, remove `value`
+or update it with `buildQRContent(content)`. `getContentVariables(content)` returns the names of the variables used.
+
+The longer the text, the denser the QR code: print contacts and events larger than a simple link.
+
 ### Node
 `npm install @leosac/cardrendering --save`
 

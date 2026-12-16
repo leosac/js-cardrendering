@@ -11,6 +11,7 @@ import Fields from './fields';
 import Grid from './grid';
 import Assets from './assets';
 import CardHelper from './helpers';
+import { buildQRContent } from './qrContent';
 
 class CardRenderer {
     constructor(options) {
@@ -606,7 +607,11 @@ class CardRenderer {
         let fields = [];
         for (let f = 0; f < cardRef.children.length; ++f) {
             const child = cardRef.getChildAt(f);
-            if (child.options !== undefined && child.options.name !== undefined && child.options.name !== '' && child.options.type !== undefined) {
+            if (child.options?.type === 'qrcode' && child.options.content) {
+                // A value provided for the field itself has priority over the generated one
+                child.options.value = data[child.options.name?.toLowerCase()] ?? buildQRContent(child.options.content, data);
+                fields.push(child);
+            } else if (child.options !== undefined && child.options.name !== undefined && child.options.name !== '' && child.options.type !== undefined) {
                 const childname = child.options.name.toLowerCase();
                 if (alldata[childname] !== undefined) {
                     child.options.value = alldata[childname];

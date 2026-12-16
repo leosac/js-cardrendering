@@ -494,6 +494,171 @@
         }
       ]
     },
+    "qrContent": {
+      "description": "Structured content of a QR code, used to generate its value. Texts accept %%Name variables, replaced by the card data.",
+      "oneOf": [
+        {
+          "type": "object",
+          "required": [
+            "type"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "type": {
+              "const": "vcard"
+            },
+            "firstName": {
+              "type": "string"
+            },
+            "lastName": {
+              "type": "string"
+            },
+            "organization": {
+              "type": "string"
+            },
+            "jobTitle": {
+              "type": "string"
+            },
+            "phone": {
+              "type": "string"
+            },
+            "mobile": {
+              "type": "string"
+            },
+            "email": {
+              "type": "string"
+            },
+            "website": {
+              "type": "string"
+            },
+            "street": {
+              "type": "string"
+            },
+            "city": {
+              "type": "string"
+            },
+            "postalCode": {
+              "type": "string"
+            },
+            "region": {
+              "type": "string"
+            },
+            "country": {
+              "type": "string"
+            }
+          }
+        },
+        {
+          "type": "object",
+          "required": [
+            "type",
+            "address"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "type": {
+              "const": "email"
+            },
+            "address": {
+              "type": "string"
+            },
+            "subject": {
+              "type": "string"
+            },
+            "body": {
+              "type": "string"
+            }
+          }
+        },
+        {
+          "type": "object",
+          "required": [
+            "type",
+            "number"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "type": {
+              "const": "phone"
+            },
+            "number": {
+              "type": "string"
+            }
+          }
+        },
+        {
+          "type": "object",
+          "required": [
+            "type",
+            "number"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "type": {
+              "const": "sms"
+            },
+            "number": {
+              "type": "string"
+            },
+            "message": {
+              "type": "string"
+            }
+          }
+        },
+        {
+          "type": "object",
+          "required": [
+            "type",
+            "latitude",
+            "longitude"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "type": {
+              "const": "geo"
+            },
+            "latitude": {
+              "type": "string"
+            },
+            "longitude": {
+              "type": "string"
+            }
+          }
+        },
+        {
+          "type": "object",
+          "required": [
+            "type",
+            "title",
+            "start"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "type": {
+              "const": "event"
+            },
+            "title": {
+              "type": "string"
+            },
+            "start": {
+              "type": "string"
+            },
+            "end": {
+              "type": "string"
+            },
+            "location": {
+              "type": "string"
+            },
+            "description": {
+              "type": "string"
+            },
+            "allDay": {
+              "type": "boolean"
+            }
+          }
+        }
+      ]
+    },
     "qrcode": {
       "allOf": [
         {
@@ -515,6 +680,9 @@
                 "Q",
                 "H"
               ]
+            },
+            "content": {
+              "$ref": "#/$defs/qrContent"
             }
           }
         }
