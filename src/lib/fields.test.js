@@ -177,6 +177,29 @@ describe('fields.js', () => {
         expect(field.moved).toBe(true);
     });
 
+    test('pastes at the mouse position whatever the scale', async () => {
+        const fields = new Fields({data: {grid: {scale: 2}}, graphics: {card: {x: 50, y: 50}}});
+        fields.pasteField = jest.fn();
+        const canvas = {width: 400, height: 300, getBoundingClientRect: () => ({left: 10, top: 20, width: 400, height: 300})};
+        await fields.pasteFieldAtMousePos({clientX: 310, clientY: 220}, canvas);
+        expect(fields.pasteField).toHaveBeenCalledWith(100, 50);
+    });
+
+    test.each([
+        ['at the given position, keeping their layout', 100, 50, [{x: 100, y: 80}, {x: 140, y: 50}]],
+        ['at their original position', -1, -1, [{x: -1, y: -1}, {x: -1, y: -1}]]
+    ])('pastes several fields %s', async (_, x, y, positions) => {
+        const clipboard = [{type: 'label', x: 10, y: 40}, {type: 'label', x: 50, y: 10}];
+        const card = {data: {fields: {clipboard}}, handleOnChange: jest.fn()};
+        const fields = new Fields(card);
+        fields.selectField = jest.fn();
+        fields.createField = jest.fn().mockResolvedValue({});
+        expect(await fields.pasteField(x, y)).toBe(true);
+        expect(fields.createField.mock.calls).toEqual(clipboard.map((f, i) => [f, positions[i]]));
+        expect(fields.selectField).toHaveBeenCalledTimes(2);
+        expect(card.data.fields.clipboard).toBeNull();
+    });
+
     test('resolves variables, substrings and missing macro results', () => {
         const fields = new Fields();
         const warn = jest.spyOn(console, 'warn').mockImplementation(() => {});

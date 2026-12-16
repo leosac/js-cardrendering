@@ -723,17 +723,28 @@ class Fields {
     async pasteFieldAtMousePos(ev, canvas)
     {
         const pos = this.getMousePos(canvas, ev);
-        const x = pos.x - this.cardside.graphics.card.x;
-        const y = pos.y - this.cardside.graphics.card.y;
+        // Canvas pixels are scaled, unlike card positions
+        const scale = this.cardside.data.grid.scale || 1;
+        const x = pos.x / scale - this.cardside.graphics.card.x;
+        const y = pos.y / scale - this.cardside.graphics.card.y;
 
         await this.pasteField(x, y);
     }
 
+    /**
+     * Paste the copied fields. The given position is the top left corner of the whole group: fields keep their layout.
+     * Use -1, -1 to paste the fields at their original position.
+     */
     async pasteField(x, y) {
         if (this.cardside.data.fields.clipboard !== null && this.cardside.data.fields.clipboard.length > 0)
         {
-            await Promise.all(this.cardside.data.fields.clipboard.map(async (f) => {
-                const newfield = await this.createField(f, {x: x, y: y});
+            const clipboard = this.cardside.data.fields.clipboard;
+            const keepPosition = (x === -1 && y === -1);
+            const left = Math.min(...clipboard.map(f => f.x));
+            const top = Math.min(...clipboard.map(f => f.y));
+            await Promise.all(clipboard.map(async (f) => {
+                const position = keepPosition ? {x: -1, y: -1} : {x: x + f.x - left, y: y + f.y - top};
+                const newfield = await this.createField(f, position);
                 this.selectField(newfield);
             }));
             this.cardside.data.fields.clipboard = null;
