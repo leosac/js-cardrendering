@@ -5,6 +5,7 @@ jest.mock('./fieldFactory', () => ({
     createFingerprintField: jest.fn(),
     createCircleShapeField: jest.fn(),
     createTriangleShapeField: jest.fn(),
+    createPolygonShapeField: jest.fn(),
     createPictureField: jest.fn(),
     createQRCodeField: jest.fn(),
     createRectangleShapeField: jest.fn(),
@@ -165,6 +166,17 @@ describe('fields.js', () => {
         expect(fields.isConditionalRenderingMatch(null, 'null', true)).toBe(false);
     });
 
+    test('moves the options and the position of a field along both axes', () => {
+        const fields = new Fields({data: {grid: {step: 1}}});
+        const field = {options: {x: 10, y: 20}, position: {x: 10, y: 20}};
+        fields.moveField(field, 3, 0);
+        expect(field.options).toEqual({x: 13, y: 20});
+        fields.moveField(field, 0, -5);
+        expect(field.options).toEqual({x: 13, y: 15});
+        expect(field.position).toEqual({x: 13, y: 15});
+        expect(field.moved).toBe(true);
+    });
+
     test('resolves variables, substrings and missing macro results', () => {
         const fields = new Fields();
         const warn = jest.spyOn(console, 'warn').mockImplementation(() => {});
@@ -187,6 +199,7 @@ describe('fields.js', () => {
         ['rectangle', 'createRectangleShapeField'],
         ['circle', 'createCircleShapeField'],
         ['triangle', 'createTriangleShapeField'],
+        ['polygon', 'createPolygonShapeField'],
         ['fingerprint', 'createFingerprintField']
     ])('creates %s fields with positioned, conditional options', async (type, factoryName) => {
         const child = {on: jest.fn().mockReturnThis()};

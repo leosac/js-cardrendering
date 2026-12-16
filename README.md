@@ -138,7 +138,7 @@ Event triggered on a field drag end.
 #### onFieldDragMove
 Event triggered on a field drag move.
 #### onSelectedSpriteCreated
-Event triggered on selected sprite creation.
+Event triggered on selected sprite creation. The selected field is passed as last argument: `(cardside, sprite, width, height, scale, field)`.
 #### onFieldAdded
 Event triggered on new field addition.
 #### onSelectionChanged

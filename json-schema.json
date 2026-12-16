@@ -583,6 +583,45 @@
         }
       ]
     },
+    "polygon": {
+      "description": "A free shape with straight edges.",
+      "allOf": [
+        {
+          "$ref": "#/$defs/shape"
+        },
+        {
+          "required": [
+            "points"
+          ],
+          "properties": {
+            "type": {
+              "const": "polygon"
+            },
+            "points": {
+              "description": "Corners in drawing order, as fractions of the field width and height.",
+              "type": "array",
+              "minItems": 3,
+              "items": {
+                "type": "object",
+                "required": [
+                  "x",
+                  "y"
+                ],
+                "properties": {
+                  "x": {
+                    "type": "number"
+                  },
+                  "y": {
+                    "type": "number"
+                  }
+                },
+                "additionalProperties": false
+              }
+            }
+          }
+        }
+      ]
+    },
     "fingerprint": {
       "allOf": [
         {
@@ -643,6 +682,9 @@
         },
         {
           "$ref": "#/$defs/triangle"
+        },
+        {
+          "$ref": "#/$defs/polygon"
         },
         {
           "$ref": "#/$defs/fingerprint"

@@ -521,6 +521,39 @@ function createTriangleShapeField(options)
     return fieldContainer;
 }
 
+/**
+ * Create a free shape: a polygon with straight edges.
+ *
+ * options.points are fractions (0 to 1) of the field width/height, so resizing the field scales the shape.
+ */
+function createPolygonShapeField(options)
+{
+    options.type = 'polygon';
+    const points = options.points;
+    if (!Array.isArray(points) || points.length < 3 || !points.every(p => p && Number.isFinite(p.x) && Number.isFinite(p.y))) {
+        console.error("createPolygonShapeField: at least 3 points with numeric coordinates are required");
+        return null;
+    }
+
+    const fieldContainer = new PIXI.Container();
+    const polygon = new PIXI.Graphics();
+    fieldContainer.options = options;
+    let alpha = 1;
+    if (options.color === -1) {
+        alpha = 0;
+    }
+    polygon.poly(points.flatMap(p => [p.x * options.width, p.y * options.height]), true)
+        .fill({color: hexColorToSignedNumber(options.color), alpha: alpha});
+    setFieldBorder(polygon, options.border);
+    fieldContainer.position.set(options.x, options.y);
+    if (options.rotation != 0)
+    {
+        fieldContainer.rotation = options.rotation;
+    }
+    fieldContainer.addChild(polygon);
+    return fieldContainer;
+}
+
 function createCircleShapeField(options)
 {
     options.type = 'circle';
@@ -545,7 +578,7 @@ function createCircleShapeField(options)
 
 export {
     createFingerprintField, createCircleShapeField, createPictureField,
-    createQRCodeField, createRectangleShapeField, createTextField, createTriangleShapeField,
+    createQRCodeField, createRectangleShapeField, createTextField, createTriangleShapeField, createPolygonShapeField,
     createBarcodeField, createPDF417Field, createDatamatrixField,
     createTextureFromDataUrl
 };

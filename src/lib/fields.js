@@ -6,7 +6,7 @@
 import * as PIXI from "pixi.js";
 import {
     createFingerprintField, createCircleShapeField, createPictureField,
-    createQRCodeField, createRectangleShapeField, createTextField, createTriangleShapeField,
+    createQRCodeField, createRectangleShapeField, createTextField, createTriangleShapeField, createPolygonShapeField,
     createBarcodeField, createPDF417Field, createDatamatrixField
 } from './fieldFactory';
 
@@ -342,6 +342,22 @@ class Fields {
                 },
                 ...options
             });
+        } else if (options.type === 'polygon') {
+            field = createPolygonShapeField({
+                useMacros: false,
+                color: 0xffffff,
+                width: 75,
+                height: 75,
+                x: Math.round(position.x),
+                y: Math.round(position.y),
+                zIndex: 0,
+                rotation: 0,
+                border: {
+                    width: 1,
+                    color: 0x000000
+                },
+                ...options
+            });
         } else if (options.type === 'fingerprint') {
             field = createFingerprintField({
                 useMacros: false,
@@ -468,7 +484,7 @@ class Fields {
         {
             field.options.x += mx;
             field.position.x += mx;
-            field.options.y += mx;
+            field.options.y += my;
             field.position.y += my;
             field.moved = true;
         }
@@ -800,7 +816,7 @@ class Fields {
         selectgraph.eventMode = 'passive';
 
         if (this.cardside.options.onSelectedSpriteCreated) {
-            this.cardside.options.onSelectedSpriteCreated(this.cardside, selectgraph, boxwidth, boxheight, parent.scale);
+            this.cardside.options.onSelectedSpriteCreated(this.cardside, selectgraph, boxwidth, boxheight, parent.scale, parent);
         }
         parent.box = selectgraph;
         return selectgraph;

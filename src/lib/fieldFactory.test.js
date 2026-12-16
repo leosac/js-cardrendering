@@ -3,7 +3,7 @@ import * as PIXI from 'pixi.js';
 import bwipjs from 'bwip-js';
 import {
     createTextureFromDataUrl, createPictureField, createTextField, createFingerprintField,
-    createRectangleShapeField, createCircleShapeField, createTriangleShapeField,
+    createRectangleShapeField, createCircleShapeField, createTriangleShapeField, createPolygonShapeField,
     createBarcodeField, createQRCodeField, createPDF417Field, createDatamatrixField
 } from './fieldFactory';
 
@@ -127,6 +127,28 @@ test.each([
     expect(shape.fill).toHaveBeenCalledWith({color: 0xffffff, alpha: 0});
     expect(shape.stroke).toHaveBeenCalledWith({width: 2, color: 0x112233});
     expect(field.position).toMatchObject({x: 5, y: 6});
+});
+
+test('draws a polygon with its points scaled to the field size', () => {
+    const points = [{x: 0, y: 1}, {x: 0.25, y: 0}, {x: 1, y: 0.5}];
+    const field = createPolygonShapeField({x: 5, y: 6, width: 40, height: 20, color: -1, rotation: 1, points, border: {width: 2, color: '#112233'}});
+    const shape = field.children[0];
+    expect(shape.poly).toHaveBeenCalledWith([0, 20, 10, 0, 40, 10], true);
+    expect(shape.fill).toHaveBeenCalledWith({color: 0xffffff, alpha: 0});
+    expect(shape.stroke).toHaveBeenCalledWith({width: 2, color: 0x112233});
+    expect(field.rotation).toBe(1);
+    expect(field.position).toMatchObject({x: 5, y: 6});
+});
+
+test.each([
+    ['missing points', undefined],
+    ['two points', [{x: 0, y: 0}, {x: 1, y: 1}]],
+    ['a non-numeric coordinate', [{x: 0, y: 0}, {x: 1, y: 1}, {x: 'a', y: 1}]]
+])('rejects a polygon with %s', (_, points) => {
+    const error = jest.spyOn(console, 'error').mockImplementation(() => {});
+    expect(createPolygonShapeField({x: 0, y: 0, width: 40, height: 20, points, border: {width: 1}})).toBeNull();
+    expect(error).toHaveBeenCalled();
+    error.mockRestore();
 });
 
 test.each([

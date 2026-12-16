@@ -22,7 +22,7 @@ class Container {
 class Graphics extends Container {
     constructor() {
         super();
-        for (const name of ['rect', 'roundRect', 'ellipse', 'moveTo', 'lineTo', 'closePath', 'fill', 'stroke']) {
+        for (const name of ['rect', 'roundRect', 'ellipse', 'poly', 'moveTo', 'lineTo', 'closePath', 'fill', 'stroke']) {
             this[name] = mockJest.fn(() => this);
         }
     }
