@@ -62,6 +62,7 @@
     "build:example": "webpack --config webpack.config.js --config-name example",
     "build:node": "webpack --config webpack.config.js --config-name node",
     "lint": "eslint .",
+    "prepack": "npm run build",
     "test": "jest"
   },
   "repository": {

@@ -103,7 +103,8 @@ const nodeConfig = {
     rules: [createBabelRule({ node: 'current' })]
   },
   output: {
-    clean: true,
+    // Do not remove the browser bundle, generated in the same folder
+    clean: {keep: /^cardrendering\.js$/},
     filename: 'cardrendering.node.js',
     ...libraryOutput,
     path: path.resolve(__dirname, 'dist')
