@@ -70,11 +70,26 @@ test('configures a picture once a pending texture finishes loading', async () =>
     expect(field.children).toHaveLength(2);
 });
 
-test('creates a fingerprint placeholder with the requested size and border', () => {
-    const field = createFingerprintField({width: 60, height: 80, x: 5, y: 10, rotation: 0, border: {width: 1, color: '#000000'}});
+test('creates a fingerprint placeholder with the requested size and border', async () => {
+    const texture = new PIXI.Texture();
+    imageParser.load.mockResolvedValue(texture);
+    const field = await createFingerprintField({width: 60, height: 80, x: 5, y: 10, rotation: 0, border: {width: 1, color: '#000000'}});
+    expect(imageParser.load).toHaveBeenCalledWith(expect.stringMatching(/^data:image\/svg\+xml;base64,/), expect.anything(), PIXI.Assets.loader);
     expect(field.options.type).toBe('fingerprint');
+    expect(field.position).toMatchObject({x: 5, y: 10});
+    expect(field.children[0].texture).toBe(texture);
     expect(field.children[0]).toMatchObject({width: 60, height: 80});
     expect(field.children[1].stroke).toHaveBeenCalledWith({width: 1, color: 0});
+});
+
+test('uses a white texture if the fingerprint image cannot be loaded', async () => {
+    const error = jest.spyOn(console, 'error').mockImplementation(() => {});
+    imageParser.load.mockRejectedValue(new Error('unsupported'));
+    const field = await createFingerprintField({width: 60, height: 80, x: 5, y: 10, rotation: 0, border: {width: 0}});
+    expect(field.children[0].texture).toBe(PIXI.Texture.WHITE);
+    expect(field.children[0]).toMatchObject({width: 60, height: 80});
+    expect(error).toHaveBeenCalled();
+    error.mockRestore();
 });
 
 test('uses a white texture if picture loading fails', async () => {
@@ -162,11 +177,14 @@ test.each([
 ])('generates %s with expected encoder options', async (type, create, extra, expected) => {
     bwipjs.toBuffer.mockResolvedValue(Buffer.from('png'));
     imageParser.load.mockResolvedValue(new PIXI.Texture());
-    const options = {value: '12345', width: 120, height: 60, x: 7, y: 9, color: '#000000', rotation: 0, ...extra};
-    const sprite = await create(options, 300);
+    const options = {value: '12345', width: 120, height: 60, x: 7, y: 9, color: '#000000', rotation: 0.5, ...extra};
+    const field = await create(options, 300);
     expect(bwipjs.toBuffer).toHaveBeenCalledWith(expect.objectContaining({
         text: '12345', width: 10.16, height: 5.08, ...expected
     }));
-    expect(sprite.options.type).toBe(type);
-    expect(sprite).toMatchObject({x: 7, y: 9, width: 120, height: 60});
+    expect(field.options).toMatchObject({type, width: 120, height: 60});
+    expect(field).toMatchObject({x: 7, y: 9, rotation: 0.5});
+    expect(field.children[0]).toMatchObject({width: 120, height: 60});
+    // The field must accept children, as the selection box is added to it.
+    expect(field).not.toBeInstanceOf(PIXI.Sprite);
 });

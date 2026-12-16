@@ -359,7 +359,7 @@ class Fields {
                 ...options
             });
         } else if (options.type === 'fingerprint') {
-            field = createFingerprintField({
+            field = await createFingerprintField({
                 useMacros: false,
                 autoRequest: false,
                 targets: [],

@@ -35,7 +35,10 @@ class Texture {
         this.source = {hasLoaded: true, once: mockJest.fn()};
         this.once = mockJest.fn();
     }
-    static from() { return new Texture(); }
+    static from(resource) {
+        // Like PixiJS 8, strings are only looked up in the cache (always empty here), never loaded.
+        return typeof resource === 'string' ? undefined : new Texture();
+    }
 }
 Texture.WHITE = new Texture(1, 1);
 
@@ -47,6 +50,7 @@ class Sprite extends Container {
         this.height = texture.height;
         this.anchor = {set: mockJest.fn()};
     }
+    addChild() { throw new Error('Only Containers are allowed to have children in PixiJS 8'); }
     static from(texture) { return new Sprite(texture); }
 }
 

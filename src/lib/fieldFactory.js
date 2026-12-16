@@ -146,18 +146,21 @@ async function createBwipSprint(options, bwopts, dpi = 300) {
             pngDataURL = "data:image/png;base64," + png.toString("base64");
         }
         const texture = await createTextureFromDataUrl(pngDataURL);
-        const sprite = PIXI.Sprite.from(texture);
-        sprite.options = options;
-        sprite.x = options.x;
-        sprite.y = options.y;
+        const sprite = new PIXI.Sprite(texture);
         sprite.height = height;
         sprite.width = width;
         options.height = height;
         options.width = width;
+
+        // PixiJS 8 sprites cannot have children: wrap it in a container, so that the selection box can be added to the field.
+        const fieldContainer = new PIXI.Container();
+        fieldContainer.addChild(sprite);
+        fieldContainer.position.set(options.x, options.y);
+        fieldContainer.options = options;
         if (options.rotation != 0) {
-            sprite.rotation = options.rotation;
+            fieldContainer.rotation = options.rotation;
         }
-        return sprite;
+        return fieldContainer;
     } catch (e) {
         console.log(e);
         console.error("jscardrendering : Error during bwipjs generation");
@@ -258,42 +261,35 @@ async function createDatamatrixField(options, dpi = 300)
     return await createBwipSprint(options, bwopts, dpi);
 }
 
-function createFingerprintField(options)
+async function createFingerprintField(options)
 {
     options.type = 'fingerprint';
+    let texture;
+    try {
+        texture = await createTextureFromDataUrl(fingerimg);
+    }
+    catch (error) {
+        console.error("createFingerprintField: failed to load the fingerprint image. Using a white texture as fallback.", error);
+        texture = PIXI.Texture.WHITE;
+    }
+
     const fieldContainer = new PIXI.Container();
-    const texture = PIXI.Texture.from(fingerimg);
     const sprite = new PIXI.Sprite(texture);
+    sprite.width = options.width;
+    sprite.height = options.height;
+    if (options.rotation != 0)
+    {
+        sprite.rotation = options.rotation;
+    }
+    fieldContainer.addChild(sprite);
 
     const box = new PIXI.Graphics();
-    const configureImage = () =>
-    {
-        sprite.width = options.width;
-        sprite.height = options.height;
-        if (options.rotation != 0)
-        {
-            sprite.rotation = options.rotation;
-        }
-        box.rect(0, 0, options.width, options.height).fill({color: 0x000000, alpha: 0});
-        setFieldBorder(box, options.border);
-        fieldContainer.addChild(sprite);
-
-        fieldContainer.position.set(options.x, options.y);
-        fieldContainer.options = options;
-    };
-
-    // Image is ready, apply options etc now.
-    if (texture.width > 0 && texture.height > 0)
-    {
-        configureImage();
-    }
-    // Or we set a callback to configure the image when
-    // the texture is loaded.
-    else
-    {
-        texture.source.once("update", configureImage);
-    }
+    box.rect(0, 0, options.width, options.height).fill({color: 0x000000, alpha: 0});
+    setFieldBorder(box, options.border);
     fieldContainer.addChild(box);
+
+    fieldContainer.position.set(options.x, options.y);
+    fieldContainer.options = options;
     return fieldContainer;
 }
 
