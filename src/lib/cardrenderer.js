@@ -60,6 +60,8 @@ class CardRenderer {
                 ...options.grid
             }
         };
+        // While designing, the conditional renderings never make a field invisible nor move it
+        this.data.designmode = !!options.interaction;
         this.graphics = {};
         
         this.layoutsizes = {
@@ -219,6 +221,8 @@ class CardRenderer {
         }
         //Resize Canvas with real size
         this.graphics.renderer.resize(width * this.data.grid.scale , height * this.data.grid.scale);
+        // The card data belongs to the previous template
+        this.data.carddata = undefined;
         this.graphics.card = new PIXI.Container();
         this.graphics.card.options = {
             background: tpl ? tpl.background : {}
@@ -252,13 +256,20 @@ class CardRenderer {
         }
 
         if (tpl && tpl.fields) {
-            await Promise.all(tpl.fields.map(async (field) => {
+            // All the fields are not created yet, but conditional renderings can depend on them
+            this.data.templatefields = tpl.fields;
+            const order = new Map();
+            await Promise.all(tpl.fields.map(async (field, index) => {
                 const vfield = await this.features.fields.createField(field);
                 if (!vfield) {
                     this.handleOnError("errorDuringFieldGeneration");
                     return;
                 }
+                order.set(vfield, index);
             }));
+            this.data.templatefields = undefined;
+            // Pictures and codes take longer to create, but fields having the same z-index are stacked as in the template
+            this.graphics.card.children.sort((a, b) => (order.get(a) ?? -1) - (order.get(b) ?? -1));
         }
 
         if (this.data.grid.ruler)
@@ -597,36 +608,35 @@ class CardRenderer {
             carry[key.toLowerCase()] = value;
             return carry;
         }, {});
-        const odata = {};
-        this.features.fields.getAllNamedFields().forEach(f => {
-            odata[f.name.toLowerCase()] = f.useMacros ? this.features.fields.resolveMacros(f.value, data) : f.value;
-        });
-        const alldata = {...odata, ...data};
-
-        const cardRef = this.graphics.card;
-        let fields = [];
-        for (let f = 0; f < cardRef.children.length; ++f) {
-            const child = cardRef.getChildAt(f);
-            if (child.options?.type === 'qrcode' && child.options.content) {
+        const fields = this.graphics.card.children.filter(child => child.options !== undefined && child.options.type !== undefined);
+        const values = new Map();
+        const defaults = {};
+        fields.forEach(field => {
+            // Each card starts from the template, not from the previous card
+            field.template = field.template ?? {value: field.options.value};
+            const name = field.options.name?.toLowerCase();
+            let value = field.template.value;
+            if (name && data[name] !== undefined && data[name] !== null) {
                 // A value provided for the field itself has priority over the generated one
-                child.options.value = data[child.options.name?.toLowerCase()] ?? buildQRContent(child.options.content, data);
-                fields.push(child);
-            } else if (child.options !== undefined && child.options.name !== undefined && child.options.name !== '' && child.options.type !== undefined) {
-                const childname = child.options.name.toLowerCase();
-                if (alldata[childname] !== undefined) {
-                    child.options.value = alldata[childname];
-                    fields.push(child);
-                }
+                value = data[name];
+            } else if (field.options.type === 'qrcode' && field.options.content) {
+                value = buildQRContent(field.options.content, data);
+            } else if (field.options.useMacros && value !== undefined) {
+                value = this.features.fields.resolveMacros(value, data);
             }
-        }
+            values.set(field, value);
+            if (name && value !== undefined) {
+                defaults[name] = value;
+            }
+        });
+        this.data.carddata = {...defaults, ...data};
 
-        for (let f = 0; f < fields.length; ++f) {
-            cardRef.removeChild(fields[f]);
-            fields[f].destroy(true);
-            await this.features.fields.createField(
-                fields[f].options,
-                {x: fields[f].options.x, y: fields[f].options.y}
-            );
+        for (const field of fields) {
+            const hasRules = this.features.fields.getConditionalRenderings(field.options).length > 0;
+            if ((field.options.name && values.get(field) !== undefined) || hasRules || values.get(field) !== field.options.value) {
+                field.options.value = values.get(field);
+                await this.features.fields.redrawField(field);
+            }
         }
     }
 }

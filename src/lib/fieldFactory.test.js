@@ -3,7 +3,7 @@ import * as PIXI from 'pixi.js';
 import bwipjs from 'bwip-js';
 import {
     createTextureFromDataUrl, createPictureField, createTextField, createFingerprintField,
-    createRectangleShapeField, createCircleShapeField, createTriangleShapeField, createPolygonShapeField,
+    createRectangleShapeField, createCircleShapeField, createTriangleShapeField, createPolygonShapeField, createLineShapeField,
     createBarcodeField, createQRCodeField, createPDF417Field, createDatamatrixField
 } from './fieldFactory';
 
@@ -167,7 +167,7 @@ test.each([
 });
 
 test.each([
-    ['barcode', createBarcodeField, {fontFamily: 'CODE39'}, {bcid: 'code39'}],
+    ['barcode', createBarcodeField, {fontFamily: 'code39'}, {bcid: 'code39'}],
     ['qrcode', createQRCodeField, {ecLevel: 'H'}, {bcid: 'qrcode', eclevel: 'H'}],
     ['pdf417', createPDF417Field, {ecLevel: 2}, {bcid: 'pdf417', eclevel: 2}],
     ['datamatrix', createDatamatrixField, {sizeIdx: '24', scheme: '0'}, {bcid: 'datamatrixrectangular', version: '8x18'}],
@@ -214,4 +214,46 @@ test('keeps a QR code field whose content is empty', async () => {
     expect(tooLong.children).toHaveLength(1);
     expect(error).toHaveBeenCalled();
     error.mockRestore();
+});
+
+test.each([
+    ['cover', {x: 50, y: 0, width: 100, height: 100}, {x: 0, y: 0, width: 80, height: 80}],
+    ['contain', undefined, {x: 0, y: 20, width: 80, height: 40}]
+])('fits a picture with %s', async (fit, frame, expected) => {
+    imageParser.load.mockResolvedValue(new PIXI.Texture(200, 100));
+    const field = await createPictureField({value: PNG, x: 4, y: 8, width: 80, height: 80, fit, border: {width: 0}}, {autoSizeImg: true, maxWidth: 10, maxHeight: 10});
+    expect(field.options).toMatchObject({width: 80, height: 80});
+    expect(field.children[0]).toMatchObject(expected);
+    if (frame) {
+        expect(field.children[0].texture.frame).toMatchObject(frame);
+    }
+    expect(field.children[0].mask).toBeUndefined();
+});
+
+test('rounds rectangles and draws lines', () => {
+    const rectangle = createRectangleShapeField({x: 0, y: 0, width: 40, height: 20, cornerRadius: 50, color: '#000000', border: {width: 1, color: '#000000'}});
+    expect(rectangle.children[0].roundRect).toHaveBeenCalledWith(0, 0, 40, 20, 10);
+
+    const points = [{x: 0, y: 1}, {x: 1, y: 0}];
+    const line = createLineShapeField({x: 5, y: 6, width: 40, height: 20, points, color: '#ff0000', lineWidth: 3}).children[0];
+    expect(line.moveTo).toHaveBeenCalledWith(0, 20);
+    expect(line.lineTo).toHaveBeenCalledWith(40, 0);
+    expect(line.stroke.mock.calls).toEqual([[{width: 3, color: 0xff0000}]]);
+    expect(createLineShapeField({width: 1, height: 1, points, color: 0}, true).children[0].stroke.mock.calls[0][0]).toMatchObject({width: 10, alpha: 0});
+    const error = jest.spyOn(console, 'error').mockImplementation(() => {});
+    expect(createLineShapeField({width: 1, height: 1, points: [points[0]]})).toBeNull();
+    error.mockRestore();
+});
+
+test('keeps the size of a barcode with its text, and uses the barcode name as is', async () => {
+    bwipjs.toBuffer.mockResolvedValue(Buffer.from('png'));
+    bwipjs.raw.mockReturnValue([{sbs: [1, 2, 1]}]);
+    imageParser.load.mockResolvedValue(new PIXI.Texture());
+    const options = {value: '12', fontFamily: 'gs1-128', showText: true, textSize: 10, width: 120, height: 60, x: 7, y: 9, color: '#000000'};
+    const field = await createBarcodeField(options, 300);
+    expect(bwipjs.toBuffer).toHaveBeenCalledWith(expect.objectContaining({bcid: 'gs1-128', includetext: true}));
+    expect(field.options).toMatchObject({width: 120, height: 60, fontFamily: 'gs1-128'});
+    expect(field.children[0]).toMatchObject({width: 120, height: 60});
+    await createBarcodeField({...options, fontFamily: 'rationalizedCodabar', showText: false}, 300);
+    expect(bwipjs.toBuffer).toHaveBeenLastCalledWith(expect.objectContaining({bcid: 'rationalizedCodabar', includetext: false}));
 });

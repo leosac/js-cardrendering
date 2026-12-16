@@ -6,6 +6,7 @@ jest.mock('./fieldFactory', () => ({
     createCircleShapeField: jest.fn(),
     createTriangleShapeField: jest.fn(),
     createPolygonShapeField: jest.fn(),
+    createLineShapeField: jest.fn(),
     createPictureField: jest.fn(),
     createQRCodeField: jest.fn(),
     createRectangleShapeField: jest.fn(),
@@ -57,8 +58,10 @@ describe('fields.js', () => {
                 ]
             };
 
-            fields.applyConditionalRenderings(options);
-            expect(options.color).toBe('blue');
+            const original = JSON.stringify(options);
+            const rendered = fields.applyConditionalRenderings(options);
+            expect(JSON.stringify(options)).toBe(original);
+            expect(rendered.color).toBe('blue');
         });
 
         test('should apply ConditionalRenderings with value', () => {
@@ -74,8 +77,10 @@ describe('fields.js', () => {
                 ]
             };
 
-            fields.applyConditionalRenderings(options);
-            expect(options.fontStyle).toBe('Bold');
+            const original = JSON.stringify(options);
+            const rendered = fields.applyConditionalRenderings(options);
+            expect(JSON.stringify(options)).toBe(original);
+            expect(rendered.fontStyle).toBe('Bold');
         });
 
         test('should support dotted targetProperty paths', () => {
@@ -93,8 +98,10 @@ describe('fields.js', () => {
                 ]
             };
 
-            fields.applyConditionalRenderings(options);
-            expect(options.border.color).toBe(255);
+            const original = JSON.stringify(options);
+            const rendered = fields.applyConditionalRenderings(options);
+            expect(JSON.stringify(options)).toBe(original);
+            expect(rendered.border.color).toBe(255);
         });
 
         test('should support regex condition with isRegex', () => {
@@ -111,8 +118,10 @@ describe('fields.js', () => {
                 ]
             };
 
-            fields.applyConditionalRenderings(options);
-            expect(options.color).toBe('#0055ff');
+            const original = JSON.stringify(options);
+            const rendered = fields.applyConditionalRenderings(options);
+            expect(JSON.stringify(options)).toBe(original);
+            expect(rendered.color).toBe('#0055ff');
         });
 
         test('should keep default regex behavior (case-sensitive)', () => {
@@ -129,8 +138,10 @@ describe('fields.js', () => {
                 ]
             };
 
-            fields.applyConditionalRenderings(options);
-            expect(options.fontStyle).toBe('Normal');
+            const original = JSON.stringify(options);
+            const rendered = fields.applyConditionalRenderings(options);
+            expect(JSON.stringify(options)).toBe(original);
+            expect(rendered.fontStyle).toBe('Normal');
         });
 
         test('should ignore invalid regex condition', () => {
@@ -148,8 +159,10 @@ describe('fields.js', () => {
                 ]
             };
 
-            fields.applyConditionalRenderings(options);
-            expect(options.color).toBe('#000000');
+            const original = JSON.stringify(options);
+            const rendered = fields.applyConditionalRenderings(options);
+            expect(JSON.stringify(options)).toBe(original);
+            expect(rendered.color).toBe('#000000');
             expect(warn).toHaveBeenCalled();
             warn.mockRestore();
         });
@@ -201,6 +214,41 @@ describe('fields.js', () => {
         expect(card.data.fields.clipboard).toBeNull();
     });
 
+    test.each([
+        ['%%First %%LAST', 'Jane Doe'],
+        ['Hi $SUB(0,1,%%First)! $UPP(%%Last, %%First)', 'Hi J! DOE, JANE'],
+        ['$LOW(%%Last)', 'doe'],
+        ['$EXPLODE(1,;,%%List)', 'b'],
+        ['$EXPLODE(1,,,%%Csv)', 'y'],
+        ['$CONTAINS(VIP,%%Level,%%First,no)', 'Jane'],
+        ['$TIMESTAMP(2023/06/15)', 1686787200],
+        ['$TIMESTAMP(2023-06-15 10:00)', 1686823200],
+        ['at $TIMESTAMP(nope)', 'at '],
+        ['%%Zero', '0'],
+        // Card data is not interpreted
+        ['%%Evil', '$UPP(%%First)'],
+        ['$LOW(%%Evil)', '$upp(%%first)']
+    ])('resolves %s', (input, expected) => {
+        expect(new Fields(undefined).resolveMacros(input, {
+            first: 'Jane', last: 'Doe', list: 'a;b', csv: 'x,y', level: 'VIP', zero: 0, evil: '$UPP(%%First)'
+        })).toBe(expected);
+    });
+
+    test('distributes fields evenly and leaves locked ones in place', () => {
+        const field = (x, width, locked) => ({options: {x, y: 0, width, height: 1, locked}, position: {x, y: 0}});
+        const selected = [field(100, 20), field(0, 10), field(12, 30)];
+        const card = {data: {fields: {selected}}, handleOnChange: jest.fn()};
+        new Fields(card).distributeSelectedField('horizontal');
+        expect(selected.map(f => f.options.x)).toEqual([100, 0, 40]);
+        expect(selected[2].position.x).toBe(40);
+        selected[2] = field(12, 30, true);
+        new Fields(card).distributeSelectedField('horizontal');
+        expect(selected[2].options.x).toBe(12);
+        card.data.fields.selected = selected.slice(0, 2);
+        new Fields(card).distributeSelectedField('horizontal');
+        expect(card.handleOnChange).toHaveBeenCalledTimes(2);
+    });
+
     test('resolves variables, substrings and missing macro results', () => {
         const fields = new Fields();
         const warn = jest.spyOn(console, 'warn').mockImplementation(() => {});
@@ -224,12 +272,13 @@ describe('fields.js', () => {
         ['circle', 'createCircleShapeField'],
         ['triangle', 'createTriangleShapeField'],
         ['polygon', 'createPolygonShapeField'],
+        ['line', 'createLineShapeField'],
         ['fingerprint', 'createFingerprintField']
     ])('creates %s fields with positioned, conditional options', async (type, factoryName) => {
         const child = {on: jest.fn().mockReturnThis()};
         factory[factoryName].mockReturnValueOnce(child);
         const card = {
-            data: {grid: {scale: 2}, card: {layout: {dpi: 300}}},
+            data: {designmode: false, grid: {scale: 2}, card: {layout: {dpi: 300}}},
             graphics: {card: {addChild: jest.fn()}},
             options: {}, sortByZIndex: jest.fn(), handleOnChange: jest.fn()
         };
@@ -243,7 +292,8 @@ describe('fields.js', () => {
             expect.objectContaining({type, x: 4, y: 8, color: '#123456'}),
             ...(['label', 'picture', 'barcode', 'pdf417', 'datamatrix', 'qrcode'].includes(type)
                 ? [type === 'label' ? 2 : type === 'picture' ? undefined : 300] : []),
-            ...(type === 'qrcode' ? [2] : [])
+            ...(['qrcode', 'picture', 'barcode'].includes(type) ? [2] : []),
+            ...(type === 'line' ? [false] : [])
         );
         expect(card.graphics.card.addChild).toHaveBeenCalledWith(child);
         expect(card.handleOnChange).toHaveBeenCalled();

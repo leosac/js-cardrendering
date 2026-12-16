@@ -11,6 +11,11 @@ import CardHelper from './helpers';
 
 const fingerimg = "data:image/svg+xml;base64,PD94bWwgdmVyc2lvbj0iMS4wIiA/PjwhRE9DVFlQRSBzdmcgIFBVQkxJQyAnLS8vVzNDLy9EVEQgU1ZHIDEuMS8vRU4nICAnaHR0cDovL3d3dy53My5vcmcvR3JhcGhpY3MvU1ZHLzEuMS9EVEQvc3ZnMTEuZHRkJz48c3ZnIGVuYWJsZS1iYWNrZ3JvdW5kPSJuZXcgMCAwIDI4My40NiAyODMuNDYiIGhlaWdodD0iNTEycHgiIGlkPSJMYXllcl8xIiB2ZXJzaW9uPSIxLjEiIHZpZXdCb3g9IjAgMCAyODMuNDYgMjgzLjQ2IiB3aWR0aD0iNTEycHgiIHhtbDpzcGFjZT0icHJlc2VydmUiIHhtbG5zPSJodHRwOi8vd3d3LnczLm9yZy8yMDAwL3N2ZyIgeG1sbnM6eGxpbms9Imh0dHA6Ly93d3cudzMub3JnLzE5OTkveGxpbmsiPjxnPjxnPjxwYXRoIGQ9Ik0yMi44NTUsODEuMDg3ICAgIEM5LjU0MywxMDcuMDgyLDQuNjEsMTM3LjU5NiwxMC44MzIsMTY4LjQ1MSIgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjMDAwMDAwIiBzdHJva2UtbGluZWNhcD0icm91bmQiIHN0cm9rZS1taXRlcmxpbWl0PSIxMCIgc3Ryb2tlLXdpZHRoPSI4Ii8+PHBhdGggZD0iTTIwMC44NzUsMjEuODM1ICAgIGMtMjUuNTQzLTEyLjUzOC01NS4yNzEtMTcuMDYtODUuMzIxLTExLjAwMWMtMzQuMTM2LDYuODgyLTYyLjU5MywyNi4xODctODEuNjE4LDUyLjI1NyIgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjMDAwMDAwIiBzdHJva2UtbGluZWNhcD0icm91bmQiIHN0cm9rZS1taXRlcmxpbWl0PSIxMCIgc3Ryb2tlLXdpZHRoPSI4Ii8+PHBhdGggZD0iTTI3My4xNjQsMTE1LjU1NSAgICBjLTcuMDYtMzUuMDEzLTI3LjE4OS02NC4wNTYtNTQuMjg1LTgzLjA3IiBmaWxsPSJub25lIiBzdHJva2U9IiMwMDAwMDAiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIgc3Ryb2tlLW1pdGVybGltaXQ9IjEwIiBzdHJva2Utd2lkdGg9IjgiLz48L2c+PC9nPjxnPjxnPjxwYXRoIGQ9Ik0yNzUuODc3LDE0NC42OTUgICAgYzAuMTg0LTkuNTk0LTAuNjY2LTE5LjM1Ny0yLjY0MS0yOS4xNTQiIGZpbGw9Im5vbmUiIHN0cm9rZT0iIzAwMDAwMCIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIiBzdHJva2UtbWl0ZXJsaW1pdD0iMTAiIHN0cm9rZS13aWR0aD0iOCIvPjxwYXRoIGQ9Ik0xMC45MDQsMTY4LjQzOCAgICBjMC4zODgsMS45MjEsMC44MTQsMy44MjQsMS4yNzksNS43MDkiIGZpbGw9Im5vbmUiIHN0cm9rZT0iIzAwMDAwMCIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIiBzdHJva2UtbWl0ZXJsaW1pdD0iMTAiIHN0cm9rZS13aWR0aD0iOCIvPjwvZz48L2c+PHBhdGggZD0iTTEwNy40NTQsMjcxLjI5ICBjMjkuOTc3LTM0LjExOSw0NC4yNDktODEuMzQsMzQuNTc5LTEyOS4yOTQiIGZpbGw9Im5vbmUiIHN0cm9rZT0iIzAwMDAwMCIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIiBzdHJva2UtbWl0ZXJsaW1pdD0iMTAiIHN0cm9rZS13aWR0aD0iOCIvPjxwYXRoIGQ9Ik0xMTkuMTc2LDIyMC4zMzggIGMtNi41NTUsMTYuNzk4LTE2LjQ0MywzMi4xMzEtMjkuMDIsNDUuMDI2IiBmaWxsPSJub25lIiBzdHJva2U9IiMwMDAwMDAiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIgc3Ryb2tlLW1pdGVybGltaXQ9IjEwIiBzdHJva2Utd2lkdGg9IjgiLz48cGF0aCBkPSJNMTI2LjE4NywyNzQuODk2ICBjMjkuMDUxLTM3LjE3NSw0Mi4zMDItODYuMzMzLDMyLjI0NS0xMzYuMjA1bDAuMDUyLTAuMDE3Yy0xLjgzNi05LjEwNC0xMC43MDMtMTQuOTk2LTE5LjgwNy0xMy4xNiAgYy05LjEwMywxLjgzNi0xNC45OTQsMTAuNzAzLTEzLjE1OSwxOS44MDhsMC4xMTktMC4wMmMzLjc0NiwxOC41ODEsMy40NSwzNy4wNC0wLjI4NCw1NC40NjUiIGZpbGw9Im5vbmUiIHN0cm9rZT0iIzAwMDAwMCIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIiBzdHJva2UtbWl0ZXJsaW1pdD0iMTAiIHN0cm9rZS13aWR0aD0iOCIvPjxwYXRoIGQ9Ik0xMTAuNTEsMTU2LjE0NCAgYzUuMjQ1LDM4LjcwMS05LjIxNSw3Ni4wODItMzYuMTYyLDEwMS4yOTMiIGZpbGw9Im5vbmUiIHN0cm9rZT0iIzAwMDAwMCIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIiBzdHJva2UtbWl0ZXJsaW1pdD0iMTAiIHN0cm9rZS13aWR0aD0iOCIvPjxwYXRoIGQ9Ik0xNzguNDk0LDE3MS40MzQgIGMtMC4wMzMtMTEuODktMS4yMjctMjMuOTUtMy42NjYtMzYuMDQ5bDAuMDM3LTAuMDE0Yy0zLjY1OS0xOC4xNTItMjEuMzQtMjkuOTAxLTM5LjQ5Mi0yNi4yNCAgYy0xMy41NTksMi43MzQtMjMuNTQ2LDEzLjI5Mi0yNi4yMDMsMjYuMDI3IiBmaWxsPSJub25lIiBzdHJva2U9IiMwMDAwMDAiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIgc3Ryb2tlLW1pdGVybGltaXQ9IjEwIiBzdHJva2Utd2lkdGg9IjgiLz48cGF0aCBkPSJNMTQ2LjI3MywyNzUuNzQ4ICBjMTYuNzQ0LTI0LjQ2OSwyNy42MDYtNTIuOTM5LDMxLjA0NS04My4wOTgiIGZpbGw9Im5vbmUiIHN0cm9rZT0iIzAwMDAwMCIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIiBzdHJva2UtbWl0ZXJsaW1pdD0iMTAiIHN0cm9rZS13aWR0aD0iOCIvPjxwYXRoIGQ9Ik0xNDUuOTMsOTEuODk4ICBjLTQuNTI5LTAuMzUzLTkuMTg0LTAuMDkzLTEzLjg1OSwwLjg1Yy0yNy4yMDEsNS40ODUtNDQuODA1LDMxLjk3OS0zOS4zMiw1OS4xODJsMC4wOTQtMC4wMTYgIGM3LjQxOCwzNi43OTItNi4yOTMsNzIuOTM4LTMyLjc3OSw5NS44NzYiIGZpbGw9Im5vbmUiIHN0cm9rZT0iIzAwMDAwMCIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIiBzdHJva2UtbWl0ZXJsaW1pdD0iMTAiIHN0cm9rZS13aWR0aD0iOCIvPjxwYXRoIGQ9Ik0xNjcuNjA4LDI3My4zMjQgIGMyNC4xMDgtNDEuMDk4LDMzLjc3Ni05MC44NjcsMjMuNjE3LTE0MS4yNDZsMC4wMjQtMC4wMWMtMy4wMjMtMTQuOTg4LTEyLjQyNC0yNy4wNjMtMjQuODA3LTMzLjk2NyIgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjMDAwMDAwIiBzdHJva2UtbGluZWNhcD0icm91bmQiIHN0cm9rZS1taXRlcmxpbWl0PSIxMCIgc3Ryb2tlLXdpZHRoPSI4Ii8+PHBhdGggZD0iTTcyLjQ1NywyMDEuOTkyICBjLTUuMjI4LDEzLjQ2MS0xMy44NzcsMjUuNDIyLTI1LjA5NSwzNC42MTEiIGZpbGw9Im5vbmUiIHN0cm9rZT0iIzAwMDAwMCIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIiBzdHJva2UtbWl0ZXJsaW1pdD0iMTAiIHN0cm9rZS13aWR0aD0iOCIvPjxwYXRoIGQ9Ik0yMDkuMDg0LDIwNy4wNiAgYzQuMTYyLTI1LjI2NiwzLjktNTEuNjk3LTEuNDYxLTc4LjI4N2wwLjAxLTAuMDA3Yy03LjMxLTM2LjI1LTQyLjYxNy01OS43MDktNzguODY1LTUyLjRjLTM2LjI1LDcuMzEtNTkuNzEsNDIuNjE4LTUyLjQsNzguODY5ICBsMC4wNzgtMC4wMTZjMS43MzYsOC42MSwyLjA4NCwxNy4xNzgsMS4xOTcsMjUuNDciIGZpbGw9Im5vbmUiIHN0cm9rZT0iIzAwMDAwMCIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIiBzdHJva2UtbWl0ZXJsaW1pdD0iMTAiIHN0cm9rZS13aWR0aD0iOCIvPjxwYXRoIGQ9Ik0xOTAuMDA2LDI2Ni45MDkgIGM2LjA2OC0xMi40NTYsMTAuOTY3LTI1LjUyLDE0LjU4Mi0zOS4wMjEiIGZpbGw9Im5vbmUiIHN0cm9rZT0iIzAwMDAwMCIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIiBzdHJva2UtbWl0ZXJsaW1pdD0iMTAiIHN0cm9rZS13aWR0aD0iOCIvPjxwYXRoIGQ9Ik0yMDkuNjY2LDkyLjc1OCAgYzYuODgzLDkuNDQ3LDExLjg4NywyMC40OTYsMTQuMzUsMzIuNzA1bDAuMDA1LDAuMDA0YzkuMDk1LDQ1LjEwNCw0LjU2Myw4OS43ODktMTAuNzQ0LDEyOS44MDYiIGZpbGw9Im5vbmUiIHN0cm9rZT0iIzAwMDAwMCIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIiBzdHJva2UtbWl0ZXJsaW1pdD0iMTAiIHN0cm9rZS13aWR0aD0iOCIvPjxwYXRoIGQ9Ik0xMDcuMDcsNjUuOTUyICBjNS43Ni0yLjY0LDExLjkxMy00LjY2MywxOC4zOTMtNS45NjljMjUuNjA5LTUuMTYzLDUwLjg0MiwxLjk2Miw2OS41ODgsMTcuMzE1IiBmaWxsPSJub25lIiBzdHJva2U9IiMwMDAwMDAiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIgc3Ryb2tlLW1pdGVybGltaXQ9IjEwIiBzdHJva2Utd2lkdGg9IjgiLz48cGF0aCBkPSJNMzYuMjc1LDIyNC4wNSAgYzE4LjkwMi0xNS4xODUsMjguODk2LTQwLjExOCwyMy43NzEtNjUuNTI0bC0wLjA2MywwLjAxNGMtNi4zNjYtMzEuNTY3LDUuOTQtNjIuNTYyLDI5LjMxNS04MS41NDQiIGZpbGw9Im5vbmUiIHN0cm9rZT0iIzAwMDAwMCIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIiBzdHJva2UtbWl0ZXJsaW1pdD0iMTAiIHN0cm9rZS13aWR0aD0iOCIvPjxwYXRoIGQ9Ik00MS42ODQsMTQ1Ljk3NiAgYzAuMjE1LDUuMjUsMC44NDQsMTAuNTUyLDEuOTE2LDE1Ljg2N2wwLjA1MS0wLjAxM2MzLjc1MiwxOC42MDctMy4yOTUsMzYuODgxLTE2LjgyMSw0OC4zNDMiIGZpbGw9Im5vbmUiIHN0cm9rZT0iIzAwMDAwMCIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIiBzdHJva2UtbWl0ZXJsaW1pdD0iMTAiIHN0cm9rZS13aWR0aD0iOCIvPjxwYXRoIGQ9Ik0yNDIuNjksMTM1LjE1NiAgYy0wLjY0Mi00LjMyNi0xLjM5OS04LjY1OC0yLjI3Mi0xMi45OTRsLTAuMDItMC4wMDFDMjI5LjQ0LDY3LjgxMywxNzYuNTA2LDMyLjY0MywxMjIuMTYsNDMuNiAgYy00MS43NjUsOC40MjItNzIuMjA3LDQxLjYzNS03OS4wODgsODEuMjI5IiBmaWxsPSJub25lIiBzdHJva2U9IiMwMDAwMDAiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIgc3Ryb2tlLW1pdGVybGltaXQ9IjEwIiBzdHJva2Utd2lkdGg9IjgiLz48cGF0aCBkPSJNMjM2Ljk4MywyMzYuMjU4ICBjNi44MjYtMjUuNjAzLDkuNjY0LTUyLjU2NCw3LjkzMS04MC4wMjkiIGZpbGw9Im5vbmUiIHN0cm9rZT0iIzAwMDAwMCIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIiBzdHJva2UtbWl0ZXJsaW1pdD0iMTAiIHN0cm9rZS13aWR0aD0iOCIvPjxwYXRoIGQ9Ik0xNTcuNjg4LDI1LjkzMSAgYy0xMi41OTItMS43MDEtMjUuNjc1LTEuMzY2LTM4LjgzLDEuMjg3QzU1LjQ2MSw0MCwxNC40MzIsMTAxLjc1LDI3LjIxNSwxNjUuMTQ2bDAuMDM5LTAuMDFjMi4yMTksMTEtMS4yMjUsMjEuODIzLTguMzEzLDI5LjQ3IiBmaWxsPSJub25lIiBzdHJva2U9IiMwMDAwMDAiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIgc3Ryb2tlLW1pdGVybGltaXQ9IjEwIiBzdHJva2Utd2lkdGg9IjgiLz48cGF0aCBkPSJNMjYwLjEwNCwyMDQuODk2ICBjMy40NzktMjcuOTQ1LDIuNTg0LTU2LjkxNi0zLjI4OS04Ni4wNDFsLTAuMDMzLDAuMDAyYy04LjY5My00My4xMTItNDAuMDMxLTc1Ljg3OC03OS4xMjktODguNDEzIiBmaWxsPSJub25lIiBzdHJva2U9IiMwMDAwMDAiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIgc3Ryb2tlLW1pdGVybGltaXQ9IjEwIiBzdHJva2Utd2lkdGg9IjgiLz48L3N2Zz4=";
 
+function getCornerRadius(options) {
+    const radius = Number(options.cornerRadius);
+    return radius > 0 ? Math.min(radius, options.width / 2, options.height / 2) : 0;
+}
+
 function setFieldBorder(box, border) {
     const width = Number(border.width);
     if (width > 0)
@@ -34,6 +39,9 @@ function createTextField(options, scale = 1)
             style['fontWeight'] = "Normal";
         } else if (options.fontStyle === "Bold") {
             style['fontStyle'] = "Normal";
+            style['fontWeight'] = "Bold";
+        } else if (options.fontStyle === "BoldItalic") {
+            style['fontStyle'] = "Italic";
             style['fontWeight'] = "Bold";
         }
     } else {
@@ -119,7 +127,28 @@ function createTextField(options, scale = 1)
         fieldContainer.rotation = options.rotation;
     }
     fieldContainer.addChild(text);
+    if (options.underline) {
+        fieldContainer.addChild(createUnderline(text, style['fill']));
+    }
     return fieldContainer;
+}
+
+/**
+ * PixiJS cannot underline a text: draw a line below each line of text.
+ */
+function createUnderline(text, color) {
+    const underline = new PIXI.Graphics();
+    const metrics = PIXI.CanvasTextMetrics.measureText(text.text, text.style);
+    const thickness = Math.max(1, metrics.fontProperties.fontSize / 15);
+    const left = text.position.x - text.anchor.x * text.width;
+    const top = text.position.y - text.anchor.y * text.height;
+    metrics.lines.forEach((line, index) => {
+        if (line.trim() !== '') {
+            const y = index * metrics.lineHeight + (metrics.lineHeight - metrics.fontProperties.fontSize) / 2 + metrics.fontProperties.ascent + thickness;
+            underline.rect(left, top + y * text.scale.y, metrics.lineWidths[index] * text.scale.x, thickness * text.scale.y).fill(color);
+        }
+    });
+    return underline;
 }
 
 /**
@@ -157,6 +186,39 @@ async function createFixedQRCode(options, bwopts, renderScale) {
         }
     }
 
+    fieldContainer.position.set(options.x, options.y);
+    fieldContainer.options = options;
+    if (options.rotation != 0) {
+        fieldContainer.rotation = options.rotation;
+    }
+    return fieldContainer;
+}
+
+/**
+ * Draw a barcode and its text in the configured box.
+ */
+async function createBarcodeWithText(options, bwopts, renderScale) {
+    const raw = bwipjs.raw(bwopts)[0];
+    const modules = raw.sbs ? raw.sbs.reduce((total, width) => total + width, 0) : raw.pixx;
+    const scale = Math.max(2, Math.ceil(options.width * renderScale / modules));
+    // Size of a card pixel in points, for this barcode
+    const unit = modules / options.width;
+    const textSize = Math.min(Number(options.textSize) > 0 ? Number(options.textSize) : 12, options.height / 2);
+    const encoded = await encodeBwip({
+        ...bwopts,
+        includetext: true,
+        // Retail barcodes have their own text layout
+        ...(/^(ean|upc|is[bms]n)/.test(bwopts.bcid) ? {} : {textxalign: 'center'}),
+        textsize: textSize * unit,
+        height: (options.height - textSize) * unit / 72 * 25.4,
+        scale: scale
+    }, modules * scale, Math.ceil(options.height * unit * scale));
+
+    const sprite = new PIXI.Sprite(await createTextureFromDataUrl(encoded.url));
+    sprite.width = options.width;
+    sprite.height = options.height;
+    const fieldContainer = new PIXI.Container();
+    fieldContainer.addChild(sprite);
     fieldContainer.position.set(options.x, options.y);
     fieldContainer.options = options;
     if (options.rotation != 0) {
@@ -212,16 +274,24 @@ async function createBwipSprint(options, bwopts, dpi = 300) {
     }
 }
 
-async function createBarcodeField(options, dpi = 300)
+async function createBarcodeField(options, dpi = 300, renderScale = 1)
 {
     options.type = 'barcode';
     const bwopts = {
-        bcid:        options.fontFamily.toLowerCase(),
+        bcid:        options.fontFamily,
         text:        options.value,
         includetext: false,
         backgroundcolor: (options.colorFill && options.colorFill !== -1) ? decimalToHexColor(hexColorToSignedNumber(options.colorFill)) : null,
         barcolor: decimalToHexColor(hexColorToSignedNumber(options.color))
     };
+    if (options.showText) {
+        try {
+            return await createBarcodeWithText(options, bwopts, renderScale);
+        } catch (e) {
+            console.error("jscardrendering : Error during bwipjs generation", e);
+            return undefined;
+        }
+    }
     return await createBwipSprint(options, bwopts, dpi);
 }
 
@@ -434,7 +504,95 @@ function ensureTexture(resource, sourceUrl) {
     throw new Error("createTextureFromDataUrl: loaded texture has no valid source");
 }
 
-async function createPictureField(options, createOpt)
+/**
+ * Part of the image filling the box without being distorted, centered.
+ */
+function cropTexture(texture, width, height) {
+    const scale = Math.max(width / texture.width, height / texture.height);
+    const frame = new PIXI.Rectangle(0, 0, Math.min(width / scale, texture.width), Math.min(height / scale, texture.height));
+    frame.x = (texture.width - frame.width) / 2;
+    frame.y = (texture.height - frame.height) / 2;
+    return new PIXI.Texture({source: texture.source, frame: frame});
+}
+
+/**
+ * Mask with smooth edges, unlike the ones made of PixiJS graphics.
+ */
+async function createShapeMask(options, width, height, renderScale) {
+    const scale = Math.max(1, renderScale) * 2;
+    const canvas = PIXI.DOMAdapter.get().createCanvas(Math.ceil(width * scale), Math.ceil(height * scale));
+    const context = canvas.getContext('2d');
+    const w = canvas.width, h = canvas.height;
+    context.fillStyle = '#ffffff';
+    context.beginPath();
+    if (options.shape === 'ellipse') {
+        context.ellipse(w / 2, h / 2, w / 2, h / 2, 0, 0, 2 * Math.PI);
+    } else {
+        const radius = getCornerRadius({width, height, cornerRadius: options.cornerRadius ?? 10}) * scale;
+        context.moveTo(radius, 0);
+        context.arcTo(w, 0, w, h, radius);
+        context.arcTo(w, h, 0, h, radius);
+        context.arcTo(0, h, 0, 0, radius);
+        context.arcTo(0, 0, w, 0, radius);
+        context.closePath();
+    }
+    context.fill();
+    const mask = new PIXI.Sprite(await createTextureFromDataUrl(canvas.toDataURL('image/png')));
+    mask.width = width;
+    mask.height = height;
+    return mask;
+}
+
+/**
+ * Draw a picture in its configured box, without distorting it and/or with a shape.
+ */
+async function createFittedPicture(options, texture, renderScale) {
+    const {width, height} = options;
+    const fieldContainer = new PIXI.Container();
+    const picture = {x: 0, y: 0, width, height};
+    if (options.fit === 'cover') {
+        texture = cropTexture(texture, width, height);
+    } else if (options.fit === 'contain') {
+        const scale = Math.min(width / texture.width, height / texture.height);
+        picture.width = texture.width * scale;
+        picture.height = texture.height * scale;
+        picture.x = (width - picture.width) / 2;
+        picture.y = (height - picture.height) / 2;
+    }
+
+    const sprite = new PIXI.Sprite(texture);
+    sprite.width = picture.width;
+    sprite.height = picture.height;
+    sprite.position.set(picture.x, picture.y);
+    fieldContainer.addChild(sprite);
+
+    const box = new PIXI.Graphics();
+    if (options.shape === 'ellipse') {
+        box.ellipse(width / 2, height / 2, width / 2, height / 2);
+    } else if (options.shape === 'rounded') {
+        box.roundRect(0, 0, width, height, getCornerRadius({width, height, cornerRadius: options.cornerRadius ?? 10}));
+    } else {
+        box.rect(0, 0, width, height);
+    }
+    box.fill({color: 0x000000, alpha: 0});
+    setFieldBorder(box, options.border);
+
+    if (options.shape === 'ellipse' || options.shape === 'rounded') {
+        const mask = await createShapeMask(options, width, height, renderScale);
+        fieldContainer.addChild(mask);
+        sprite.mask = mask;
+    }
+    fieldContainer.addChild(box);
+
+    fieldContainer.position.set(options.x, options.y);
+    fieldContainer.options = options;
+    if (options.rotation != 0) {
+        fieldContainer.rotation = options.rotation;
+    }
+    return fieldContainer;
+}
+
+async function createPictureField(options, createOpt, renderScale = 1)
 {
     options.type = 'picture';
     let texture = undefined;
@@ -454,6 +612,10 @@ async function createPictureField(options, createOpt)
     if (!isRenderableTexture(texture)) {
         console.warn("createPictureField: Invalid texture source after loading. Using a white texture as fallback.");
         texture = PIXI.Texture.WHITE;
+    }
+
+    if (['cover', 'contain'].includes(options.fit) || ['rounded', 'ellipse'].includes(options.shape)) {
+        return await createFittedPicture(options, texture, renderScale);
     }
 
     const fieldContainer = new PIXI.Container();
@@ -529,7 +691,13 @@ function createRectangleShapeField(options)
     if (options.color === -1) {
         alpha = 0;
     }
-    rectangle.rect(0, 0, options.width, options.height).fill({color: hexColorToSignedNumber(options.color), alpha: alpha});
+    const radius = getCornerRadius(options);
+    if (radius > 0) {
+        rectangle.roundRect(0, 0, options.width, options.height, radius);
+    } else {
+        rectangle.rect(0, 0, options.width, options.height);
+    }
+    rectangle.fill({color: hexColorToSignedNumber(options.color), alpha: alpha});
     setFieldBorder(rectangle, options.border);
     fieldContainer.position.set(options.x, options.y);
     if (options.rotation != 0)
@@ -570,6 +738,36 @@ function createTriangleShapeField(options)
  *
  * options.points are fractions (0 to 1) of the field width/height, so resizing the field scales the shape.
  */
+function createLineShapeField(options, design = false)
+{
+    options.type = 'line';
+    const points = options.points;
+    if (!Array.isArray(points) || points.length !== 2 || !points.every(p => p && Number.isFinite(p.x) && Number.isFinite(p.y))) {
+        console.error("createLineShapeField: 2 points with numeric coordinates are required");
+        return null;
+    }
+
+    const fieldContainer = new PIXI.Container();
+    const line = new PIXI.Graphics();
+    fieldContainer.options = options;
+    const draw = stroke => line.moveTo(points[0].x * options.width, points[0].y * options.height)
+        .lineTo(points[1].x * options.width, points[1].y * options.height)
+        .stroke(stroke);
+    const width = Number(options.lineWidth) > 0 ? Number(options.lineWidth) : 1;
+    if (design) {
+        // Easier to click
+        draw({width: Math.max(width, 10), color: 0xffffff, alpha: 0});
+    }
+    draw({width: width, color: hexColorToSignedNumber(options.color)});
+    fieldContainer.position.set(options.x, options.y);
+    if (options.rotation != 0)
+    {
+        fieldContainer.rotation = options.rotation;
+    }
+    fieldContainer.addChild(line);
+    return fieldContainer;
+}
+
 function createPolygonShapeField(options)
 {
     options.type = 'polygon';
@@ -622,7 +820,7 @@ function createCircleShapeField(options)
 
 export {
     createFingerprintField, createCircleShapeField, createPictureField,
-    createQRCodeField, createRectangleShapeField, createTextField, createTriangleShapeField, createPolygonShapeField,
+    createQRCodeField, createRectangleShapeField, createTextField, createTriangleShapeField, createPolygonShapeField, createLineShapeField,
     createBarcodeField, createPDF417Field, createDatamatrixField,
     createTextureFromDataUrl
 };

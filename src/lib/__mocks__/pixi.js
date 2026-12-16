@@ -30,6 +30,10 @@ class Graphics extends Container {
 
 class Texture {
     constructor(width = 100, height = 50) {
+        if (typeof width === 'object') {
+            Object.assign(this, {width: width.frame.width, height: width.frame.height}, width);
+            return;
+        }
         this.width = width;
         this.height = height;
         this.source = {hasLoaded: true, once: mockJest.fn()};
@@ -65,12 +69,16 @@ class Text extends Container {
     }
 }
 
+class Rectangle {
+    constructor(x, y, width, height) { Object.assign(this, {x, y, width, height}); }
+}
+
 class Point {
     constructor(x, y) { this.x = x; this.y = y; }
 }
 
 module.exports = {
-    Container, Graphics, Texture, Sprite, Text, Point,
+    Container, Graphics, Texture, Sprite, Text, Point, Rectangle,
     ObservablePoint: class extends Point {
         constructor(...args) { super(args[2], args[3]); }
     },

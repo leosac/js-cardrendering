@@ -50,6 +50,52 @@ The [JSON Schema](./json-schema.json) validates the persisted `template`.
 `CardRenderer#toJson()` returns one card side, such as
 `template.sides.front`.
 
+### Field options
+Besides their own properties, all fields accept `opacity` (0 to 1) and `locked` (cannot be moved, resized nor deleted in an editor).
+
+| Field | Options |
+|---|---|
+| `picture` | `fit`: `stretch` (default), `cover` (cropped to fill the box) or `contain` (entirely visible). `shape`: `rectangle` (default), `rounded` (see `cornerRadius`) or `ellipse` |
+| `barcode` | `showText` displays the text below the bars, `textSize` is its size in pixels |
+| `rectangle` | `cornerRadius` |
+| `label` | `fontStyle`: `Normal`, `Bold`, `Italic` or `BoldItalic`. `underline` |
+| `line` | `points` (both ends, as fractions of the field `width` and `height`), `color` and `lineWidth` |
+
+### Macros
+With `useMacros`, the following are replaced in the `value` of a field by `setCardData`:
+
+| Macro | Result |
+|---|---|
+| `%%Name` | The card data `Name` |
+| `$UPP(text)`, `$LOW(text)` | The text in upper case, in lower case |
+| `$SUB(index,length,text)` | A part of the text |
+| `$EXPLODE(index,separator,text)` | An item of a list. The separator is optional (default to a comma) |
+| `$CONTAINS(search,text,success,error)` | `success` or `error`, depending on whether the text contains `search` |
+| `$TIMESTAMP(date)` | The Unix timestamp of a date, UTC unless it has a time zone |
+
+A text can contain several of them, such as `%%FirstName $UPP(%%LastName)`. They cannot be nested.
+
+### Conditional rendering
+`conditionalRenderingEntries` changes a property of a field depending on a value:
+
+```js
+{
+  type: 'label',
+  value: 'Escort required',
+  conditionalRenderingEntries: [
+    { source: 'Level', condition: 'Visitor', targetProperty: 'isVisible', propertyValue: 'true' }
+  ]
+}
+```
+
+- `source`: name of the card data to test. If missing, the value of the field itself is tested.
+- `condition`: the expected value, or a regular expression with `isRegex: true`.
+- `targetProperty`: `isVisible`, `xPosition`, `yPosition` or any property of the field, like `color` or `border.color`.
+- `propertyValue`: the value to set.
+
+A field made visible on a condition is hidden otherwise. The template itself is never altered. With `interaction`, fields are not moved and
+hidden fields are faded, so that they can be edited. Set `renderer.data.designmode` to `false` to draw them as printed.
+
 ### QR code content
 By default, a QR code holds the raw text or URI of its `value`. Set `content` to generate it from structured data instead:
 

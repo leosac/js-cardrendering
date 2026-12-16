@@ -9,6 +9,10 @@
     "sides"
   ],
   "properties": {
+    "name": {
+      "description": "Name of the template.",
+      "type": "string"
+    },
     "layout": {
       "$ref": "#/$defs/layout"
     },
@@ -170,7 +174,12 @@
           "minLength": 1
         },
         "propertyValue": true,
-        "value": true
+        "value": true,
+        "source": {
+          "description": "Name of the card data to test. The value of the field itself is tested if missing.",
+          "type": "string",
+          "minLength": 1
+        }
       },
       "anyOf": [
         {
@@ -226,6 +235,15 @@
         },
         "ConditionalRenderings": {
           "$ref": "#/$defs/conditionalRenderings"
+        },
+        "opacity": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "locked": {
+          "description": "Prevents moving, resizing and deleting the field in an editor.",
+          "type": "boolean"
         }
       },
       "additionalProperties": true
@@ -319,7 +337,8 @@
               "enum": [
                 "Normal",
                 "Italic",
-                "Bold"
+                "Bold",
+                "BoldItalic"
               ]
             },
             "align": {
@@ -360,6 +379,9 @@
             },
             "border": {
               "$ref": "#/$defs/border"
+            },
+            "underline": {
+              "type": "boolean"
             }
           }
         }
@@ -386,6 +408,24 @@
             },
             "border": {
               "$ref": "#/$defs/border"
+            },
+            "fit": {
+              "enum": [
+                "stretch",
+                "cover",
+                "contain"
+              ]
+            },
+            "shape": {
+              "enum": [
+                "rectangle",
+                "rounded",
+                "ellipse"
+              ]
+            },
+            "cornerRadius": {
+              "type": "number",
+              "minimum": 0
             }
           }
         }
@@ -432,6 +472,13 @@
             "fontFamily": {
               "type": "string",
               "minLength": 1
+            },
+            "showText": {
+              "type": "boolean"
+            },
+            "textSize": {
+              "type": "number",
+              "exclusiveMinimum": 0
             }
           }
         }
@@ -718,6 +765,10 @@
           "properties": {
             "type": {
               "const": "rectangle"
+            },
+            "cornerRadius": {
+              "type": "number",
+              "minimum": 0
             }
           }
         }
@@ -790,6 +841,54 @@
         }
       ]
     },
+    "line": {
+      "allOf": [
+        {
+          "$ref": "#/$defs/sizedField"
+        },
+        {
+          "required": [
+            "color",
+            "lineWidth",
+            "points"
+          ],
+          "properties": {
+            "type": {
+              "const": "line"
+            },
+            "color": {
+              "$ref": "#/$defs/color"
+            },
+            "lineWidth": {
+              "type": "number",
+              "exclusiveMinimum": 0
+            },
+            "points": {
+              "description": "Both ends, as fractions of the field width and height.",
+              "type": "array",
+              "minItems": 2,
+              "items": {
+                "type": "object",
+                "required": [
+                  "x",
+                  "y"
+                ],
+                "properties": {
+                  "x": {
+                    "type": "number"
+                  },
+                  "y": {
+                    "type": "number"
+                  }
+                },
+                "additionalProperties": false
+              },
+              "maxItems": 2
+            }
+          }
+        }
+      ]
+    },
     "fingerprint": {
       "allOf": [
         {
@@ -853,6 +952,9 @@
         },
         {
           "$ref": "#/$defs/polygon"
+        },
+        {
+          "$ref": "#/$defs/line"
         },
         {
           "$ref": "#/$defs/fingerprint"

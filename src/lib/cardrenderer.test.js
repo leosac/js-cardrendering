@@ -143,6 +143,111 @@ describe('card rendering', () => {
         expect(card.getTemplate().fields).toHaveLength(3);
     });
 
+    const layout = {size: 'cr80', orientation: 'landscape', dpi: 100};
+    const drawn = (card, name) => card.graphics.card.children.find(child => child.options?.name === name);
+
+    test('conditional renderings follow the card data, without altering the template', async () => {
+        const rule = (targetProperty, propertyValue, extra) => ({conditionalRenderingEntries: [{condition: 'Visitor', targetProperty, propertyValue, ...extra}]});
+        const fields = [
+            {type: 'rectangle', name: 'banner', x: 1, y: 2, color: '#000000', ...rule('isVisible', 'true', {source: 'Level'})},
+            {type: 'rectangle', name: 'hidden', x: 1, y: 2, color: '#000000', ...rule('isVisible', 'false', {source: 'level'})},
+            {type: 'rectangle', name: 'moved', x: 1, y: 2, color: '#000000', ...rule('xPosition', '50', {source: 'Level'})},
+            {type: 'label', name: 'Level', value: 'Staff', x: 0, y: 0, color: '#000000', ...rule('color', '#ff0000')},
+            {type: 'rectangle', name: 'badge', x: 1, y: 2, color: '#000000', ...rule('color', '#00ff00', {source: 'Level', condition: '^Vis', isRegex: true})}
+        ];
+        const card = makeRenderer();
+        await card.createCardStage(layout, {background: {}, fields: JSON.parse(JSON.stringify(fields))});
+        const state = () => [drawn(card, 'banner').visible, drawn(card, 'hidden').visible, drawn(card, 'moved').position.x];
+        expect(state()).toEqual([false, true, 1]);
+
+        await card.setCardData({LEVEL: 'Visitor'});
+        expect(state()).toEqual([true, false, 50]);
+        for (const name of ['banner', 'hidden', 'moved', 'Level', 'badge']) {
+            expect(drawn(card, name).options).toMatchObject({x: fields.find(f => f.name === name).x, color: '#000000'});
+            expect(drawn(card, name).options).not.toHaveProperty('isVisible');
+        }
+        expect(drawn(card, 'badge').children[0].fill).toHaveBeenCalledWith({color: 0x00ff00, alpha: 1});
+
+        await card.setCardData({});
+        expect(drawn(card, 'Level').options.value).toBe('Staff');
+        expect(state()).toEqual([false, true, 1]);
+        expect(drawn(card, 'badge').children[0].fill).toHaveBeenCalledWith({color: 0, alpha: 1});
+    });
+
+    test('hidden and moved fields can still be edited in an editor', async () => {
+        const card = makeRenderer({interaction: true});
+        await card.createCardStage(layout, {background: {}, fields: [
+            {type: 'rectangle', name: 'a', x: 1, y: 2, opacity: 0.8, conditionalRenderingEntries: [
+                {source: 'Level', condition: 'A', targetProperty: 'isVisible', propertyValue: 'false'},
+                {source: 'Level', condition: 'A', targetProperty: 'xPosition', propertyValue: '9'}
+            ]},
+            {type: 'label', name: 'Level', value: 'A', x: 0, y: 0}
+        ]});
+        expect(drawn(card, 'a').visible).not.toBe(false);
+        expect(drawn(card, 'a')).toMatchObject({alpha: 0.3, restingAlpha: 0.3});
+        expect(drawn(card, 'a').position.x).toBe(1);
+
+        // Changing the tested field draws the others again
+        card.features.fields.selectField(drawn(card, 'Level'));
+        await card.features.fields.updateField({value: 'B'});
+        expect(drawn(card, 'a').alpha).toBe(0.8);
+    });
+
+    test('fields with the same z-index keep the order of the template', async () => {
+        const card = makeRenderer();
+        const names = () => card.getTemplate().fields.map(f => f.name);
+        await card.createCardStage(layout, {background: {}, fields: [
+            {type: 'picture', name: 'photo'}, {type: 'barcode', name: 'code'}, {type: 'label', name: 'text', value: 'a'},
+            {type: 'picture', name: 'logo'}, {type: 'rectangle', name: 'behind', zIndex: -1}
+        ]});
+        expect(names()).toEqual(['behind', 'photo', 'code', 'text', 'logo']);
+        await card.setCardData({photo: 'data:image/png;base64,AA==', text: 'b'});
+        expect(names()).toEqual(['behind', 'photo', 'code', 'text', 'logo']);
+    });
+
+    test('each card starts from the macros of the template', async () => {
+        const card = makeRenderer();
+        await card.createCardStage(layout, {background: {}, fields: [
+            {type: 'label', name: 'full', value: '%%First %%Last', useMacros: true}, {type: 'label', value: 'Hi %%First', useMacros: true}
+        ]});
+        const values = () => card.getTemplate().fields.map(f => f.value).sort();
+        await card.setCardData({First: 'Jane', Last: 'Doe'});
+        expect(values()).toEqual(['Hi Jane', 'Jane Doe']);
+        await card.setCardData({First: 'John', Last: 'Smith'});
+        expect(values()).toEqual(['Hi John', 'John Smith']);
+    });
+
+    test('locked fields are not moved, aligned, cut nor deleted', async () => {
+        const card = makeRenderer();
+        await card.createCardStage(layout, {background: {}, fields: [
+            {type: 'rectangle', name: 'locked', x: 10, y: 10, locked: true}, {type: 'rectangle', name: 'free', x: 50, y: 50}
+        ]});
+        const fields = card.features.fields;
+        const select = () => { fields.selectField(drawn(card, 'locked')); fields.selectField(drawn(card, 'free')); };
+        select();
+        fields.moveSelectedFields(5, 5);
+        fields.alignSelectedField('right');
+        expect(drawn(card, 'locked').options).toMatchObject({x: 10, y: 10});
+        expect(drawn(card, 'free').options.y).toBe(55);
+        fields.cutField();
+        expect(card.data.fields.clipboard).toHaveLength(1);
+        fields.selectField(drawn(card, 'locked'));
+        fields.deleteField();
+        expect(card.getTemplate().fields.map(f => f.name)).toEqual(['locked']);
+
+        // The copy is not locked
+        fields.unselectField();
+        fields.selectField(drawn(card, 'locked'));
+        card.data.fields.clipboard = [];
+        expect(await fields.duplicateField()).toBe(true);
+        expect(card.data.fields.selected).toHaveLength(1);
+        expect(card.data.fields.selected[0].options).toMatchObject({name: 'locked', x: 20, y: 20});
+        expect(card.data.fields.selected[0].options.locked).toBeUndefined();
+        expect(card.data.fields.clipboard).toEqual([]);
+        fields.unselectField();
+        expect(await fields.duplicateField()).toBe(false);
+    });
+
     test('does not scale down to zero when the canvas container is hidden', async () => {
         const card = makeRenderer({canvas: {parentNode: {offsetWidth: 0}}, grid: {ruler: true}});
         await card.createCardStage({size: 'cr80', orientation: 'landscape', dpi: 100}, undefined, true);
