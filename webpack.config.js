@@ -1,5 +1,5 @@
 const path = require('path');
-const TerserPlugin = require('terser-webpack-plugin');
+const MinimizerPlugin = require('minimizer-webpack-plugin');
 const webpack = require('webpack');
 const ESLintPlugin = require('eslint-webpack-plugin');
 const HtmlWebpackPlugin = require('html-webpack-plugin');
@@ -22,7 +22,7 @@ const webOptimization = {
   splitChunks: false,
   runtimeChunk: false,
   minimizer: [
-    new TerserPlugin({
+    new MinimizerPlugin({
       extractComments: false
     })
   ]
