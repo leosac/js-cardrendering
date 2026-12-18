@@ -65,8 +65,10 @@ describe('card rendering', () => {
         const move = jest.fn();
         const card = makeRenderer({interaction: true, onCardMouseMove: move, grid: {ruler: true}});
         await card.createCardStage({size: 'cr80', orientation: 'landscape', dpi: 10, assets: {safetyarea: true}}, {background: {}});
-        expect(card.graphics.stage.children).toHaveLength(3);
-        expect(card.graphics.card.children.some(child => child.roundRect && child.roundRect.mock.calls.some(call => call[0] === 15))).toBe(true);
+        // Card, both rulers and the layout guides, which are not part of the card itself
+        expect(card.graphics.stage.children).toHaveLength(4);
+        expect(card.graphics.card.children.includes(card.graphics.assets)).toBe(false);
+        expect(card.graphics.assets.children[0].roundRect.mock.calls[0][0]).toBeCloseTo(1.25);
         card.graphics.card.events.touchmove('event');
         expect(move).toHaveBeenCalledWith('event', card, expect.any(PIXI.Container), expect.any(PIXI.Container));
     });
@@ -215,6 +217,27 @@ describe('card rendering', () => {
         expect(values()).toEqual(['Hi Jane', 'Jane Doe']);
         await card.setCardData({First: 'John', Last: 'Smith'});
         expect(values()).toEqual(['Hi John', 'John Smith']);
+    });
+
+    test('selecting all fields leaves the card background out, so it cannot be deleted', async () => {
+        const card = makeRenderer();
+        await card.createCardStage(layout, {background: {color: '#ffffff'}, fields: [
+            {type: 'rectangle', name: 'a', x: 10, y: 10}, {type: 'label', name: 'b', value: 'b'}
+        ]});
+        const background = card.graphics.card.children.filter(child => child.options?.type === undefined);
+        expect(background.length).toBeGreaterThan(0);
+        const fields = card.features.fields;
+        fields.selectAllFields();
+        expect(card.data.fields.selected.map(f => f.options.name).sort()).toEqual(['a', 'b']);
+        fields.deleteField();
+        expect(card.getTemplate().fields).toEqual([]);
+        expect(card.graphics.card.children).toEqual(background);
+
+        // Even if selected by other means, the background is never removed
+        card.data.fields.selected.push(...background);
+        fields.deleteField();
+        fields.cutField();
+        expect(card.graphics.card.children).toEqual(background);
     });
 
     test('locked fields are not moved, aligned, cut nor deleted', async () => {

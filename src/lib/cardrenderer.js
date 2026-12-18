@@ -109,6 +109,10 @@ class CardRenderer {
                 if (this.graphics.card) {
                     this.graphics.card.destroy(doptions);
                 }
+                if (this.graphics.assets) {
+                    this.graphics.stage.removeChild(this.graphics.assets);
+                    this.graphics.assets.destroy(doptions);
+                }
             }
         }
         

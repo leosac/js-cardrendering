@@ -753,7 +753,8 @@ class Fields {
     }
 
     selectAllFields() {
-        this.cardside.graphics.card.children.forEach((f) => {
+        // The card also holds its background and helpers, which are not fields
+        this.cardside.graphics.card.children.filter(f => f.options?.type !== undefined).forEach((f) => {
             this.selectField(f);
         });
     }
@@ -806,7 +807,7 @@ class Fields {
     }
 
     cutField() {
-        const fields = this.cardside.data.fields.selected.filter(f => !f.options.locked);
+        const fields = this.cardside.data.fields.selected.filter(f => f.options?.type !== undefined && !f.options.locked);
         if (fields.length > 0)
         {
             this.unselectField();
@@ -882,7 +883,7 @@ class Fields {
     }
 
     deleteField() {
-        const fields = this.cardside.data.fields.selected.filter(f => !f.options.locked);
+        const fields = this.cardside.data.fields.selected.filter(f => f.options?.type !== undefined && !f.options.locked);
         if (fields.length > 0)
         {
             this.unselectField();
