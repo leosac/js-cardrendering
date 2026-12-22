@@ -131,6 +131,18 @@ test('applies text alignment, fill, border and font style', () => {
 });
 
 test.each([
+    // The mocked text is 20x10
+    ['always', 40, 40, {width: 40, height: 40}],
+    [true, 10, 10, {width: 10, height: 10}],
+    ['exceed', 40, 40, {width: 20, height: 10}],
+    ['exceed', 10, 40, {width: 10, height: 5}],
+    ['exceed', 40, 4, {width: 8, height: 4}]
+])('scales the font of a label with %s in %ix%i', (scaleFont, width, height, expected) => {
+    const field = createTextField({value: 'Alice', x: 0, y: 0, width, height, autoSize: false, scaleFont, rotation: 0, border: {width: 0}});
+    expect(field.children.at(-1)).toMatchObject({text: 'Alice', ...expected});
+});
+
+test.each([
     ['rectangle', createRectangleShapeField, 'rect', [0, 0, 40, 20]],
     ['circle', createCircleShapeField, 'ellipse', [20, 10, 20, 10]],
     ['triangle', createTriangleShapeField, 'moveTo', [0, 20]]
@@ -228,6 +240,17 @@ test.each([
         expect(field.children[0].texture.frame).toMatchObject(frame);
     }
     expect(field.children[0].mask).toBeUndefined();
+});
+
+test('resizes the box of a picture to its ratio with scale', async () => {
+    imageParser.load.mockResolvedValue(new PIXI.Texture(200, 100));
+    const wide = await createPictureField({value: PNG, x: 4, y: 8, width: 80, height: 80, fit: 'scale', border: {width: 0}});
+    expect(wide.options).toMatchObject({x: 4, y: 8, width: 80, height: 40});
+    expect(wide.children[0]).toMatchObject({x: 0, y: 0, width: 80, height: 40});
+
+    const tall = await createPictureField({value: PNG, x: 0, y: 0, width: 300, height: 50, fit: 'scale', border: {width: 0}});
+    expect(tall.options).toMatchObject({width: 100, height: 50});
+    expect(tall.children[0]).toMatchObject({width: 100, height: 50});
 });
 
 test('rounds rectangles and draws lines', () => {

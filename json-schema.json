@@ -413,7 +413,8 @@
               "enum": [
                 "stretch",
                 "cover",
-                "contain"
+                "contain",
+                "scale"
               ]
             },
             "shape": {

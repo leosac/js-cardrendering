@@ -54,22 +54,22 @@ function createTextField(options, scale = 1)
         text.style.wordWrapWidth = options.width;
         text.style.breakWords = true;
     }
-    if (options.scaleFont) {
-        let scale;
-        if (options.scaleFont === true || options.scaleFont === 'always') {
-            scale = true;
-        } else if (options.scaleFont === 'exceed') {
-            scale = (text.width > options.width) || (text.height > options.height);
-        } else {
-            scale = false;
-        }
-
-        if (scale) {
-            text.width = options.width;
-            text.height = options.height;
+    let scaled = false;
+    if (options.scaleFont === true || options.scaleFont === 'always') {
+        // The text always fills the field
+        text.width = options.width;
+        text.height = options.height;
+        scaled = true;
+    } else if (options.scaleFont === 'exceed' && !options.autoSize) {
+        // The configured font size is kept, unless the text is too large: then it is shrunk, without distortion
+        const ratio = Math.min(options.width / text.width, options.height / text.height);
+        if (ratio < 1) {
+            text.width = text.width * ratio;
+            text.height = text.height * ratio;
+            scaled = true;
         }
     }
-    if (!options.autoSize) {
+    if (!options.autoSize && !scaled) {
         while ((text.width > options.width || (options.wordBreak && text.height > options.height)) && text.text.length > 0) {
             text.text = text.text.substring(0, text.text.length - 1);
         }
@@ -547,6 +547,12 @@ async function createShapeMask(options, width, height, renderScale) {
  * Draw a picture in its configured box, without distorting it and/or with a shape.
  */
 async function createFittedPicture(options, texture, renderScale) {
+    if (options.fit === 'scale' && texture.width > 0 && texture.height > 0) {
+        // The box itself follows the picture ratio: the largest box keeping it that fits in the requested size
+        const scale = Math.min(options.width / texture.width, options.height / texture.height);
+        options.width = Math.max(1, Math.round(texture.width * scale));
+        options.height = Math.max(1, Math.round(texture.height * scale));
+    }
     const {width, height} = options;
     const fieldContainer = new PIXI.Container();
     const picture = {x: 0, y: 0, width, height};
@@ -614,7 +620,7 @@ async function createPictureField(options, createOpt, renderScale = 1)
         texture = PIXI.Texture.WHITE;
     }
 
-    if (['cover', 'contain'].includes(options.fit) || ['rounded', 'ellipse'].includes(options.shape)) {
+    if (['cover', 'contain', 'scale'].includes(options.fit) || ['rounded', 'ellipse'].includes(options.shape)) {
         return await createFittedPicture(options, texture, renderScale);
     }
 

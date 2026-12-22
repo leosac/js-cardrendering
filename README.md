@@ -55,10 +55,10 @@ Besides their own properties, all fields accept `opacity` (0 to 1) and `locked` 
 
 | Field | Options |
 |---|---|
-| `picture` | `fit`: `stretch` (default), `cover` (cropped to fill the box) or `contain` (entirely visible). `shape`: `rectangle` (default), `rounded` (see `cornerRadius`) or `ellipse` |
+| `picture` | `fit`: `stretch` (default), `cover` (cropped to fill the box), `contain` (entirely visible) or `scale` (the field box is resized to the picture ratio, within its `width` and `height`). `shape`: `rectangle` (default), `rounded` (see `cornerRadius`) or `ellipse` |
 | `barcode` | `showText` displays the text below the bars, `textSize` is its size in pixels |
 | `rectangle` | `cornerRadius` |
-| `label` | `fontStyle`: `Normal`, `Bold`, `Italic` or `BoldItalic`. `underline` |
+| `label` | `fontStyle`: `Normal`, `Bold`, `Italic` or `BoldItalic`. `underline`. `scaleFont`: `false` (default), `always` (or `true`, the text is stretched to fill the field) or `exceed` (the font size is kept, unless the text exceeds the field: then it is shrunk to fit, keeping its ratio) |
 | `line` | `points` (both ends, as fractions of the field `width` and `height`), `color` and `lineWidth` |
 
 ### Macros
