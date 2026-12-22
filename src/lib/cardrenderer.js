@@ -13,6 +13,8 @@ import Assets from './assets';
 import CardHelper from './helpers';
 import { buildQRContent } from './qrContent';
 
+const toText = value => (value === undefined || value === null) ? '' : String(value);
+
 class CardRenderer {
     constructor(options) {
         if (!options) {
@@ -607,6 +609,16 @@ class CardRenderer {
         return JSON.stringify(tpl, null, 2);
     }
 
+    /**
+     * Fill the template in with the data of a card.
+     *
+     * @returns {{overflow: Array, missing: Array, errors: Array}} the fields that would not be printed as expected, so that a card
+     *     can be checked before printing. Each one is described by {name, type, index}, index being its position in getTemplate().fields:
+     *     - overflow: labels whose text is cut, with the full `value` and the `printed` text;
+     *     - missing: `required` fields with an empty value, and required pictures without picture in the card data;
+     *     - errors: codes which cannot be encoded and pictures which cannot be loaded, with the `error`.
+     *     Fields hidden by a conditional rendering are not checked.
+     */
     async setCardData(data) {
         data = Object.entries(data).reduce((carry, [key, value]) => {
             carry[key.toLowerCase()] = value;
@@ -615,6 +627,8 @@ class CardRenderer {
         const fields = this.graphics.card.children.filter(child => child.options !== undefined && child.options.type !== undefined);
         const values = new Map();
         const defaults = {};
+        // Card data given for the field itself
+        const given = new Set();
         fields.forEach(field => {
             // Each card starts from the template, not from the previous card
             field.template = field.template ?? {value: field.options.value};
@@ -623,6 +637,7 @@ class CardRenderer {
             if (name && data[name] !== undefined && data[name] !== null) {
                 // A value provided for the field itself has priority over the generated one
                 value = data[name];
+                given.add(field);
             } else if (field.options.type === 'qrcode' && field.options.content) {
                 value = buildQRContent(field.options.content, data);
             } else if (field.options.useMacros && value !== undefined) {
@@ -635,13 +650,35 @@ class CardRenderer {
         });
         this.data.carddata = {...defaults, ...data};
 
-        for (const field of fields) {
+        const report = {overflow: [], missing: [], errors: []};
+        for (const [index, field] of fields.entries()) {
+            const info = {name: field.options.name, type: field.options.type, index};
+            let drawn = field;
             const hasRules = this.features.fields.getConditionalRenderings(field.options).length > 0;
             if ((field.options.name && values.get(field) !== undefined) || hasRules || values.get(field) !== field.options.value) {
                 field.options.value = values.get(field);
-                await this.features.fields.redrawField(field);
+                drawn = await this.features.fields.redrawField(field);
+            }
+            if (!drawn) {
+                // Such as a code whose value cannot be encoded: the reason is in the console
+                report.errors.push({...info, error: 'The field cannot be drawn, such as a value that cannot be encoded'});
+                continue;
+            }
+            if (drawn.isHidden) {
+                continue;
+            }
+            if (drawn.renderError) {
+                report.errors.push({...info, error: drawn.renderError});
+            }
+            if (drawn.overflow) {
+                report.overflow.push({...info, value: drawn.options.value, printed: drawn.overflow.printed});
+            }
+            const isEmpty = toText(drawn.options.value).trim() === '' || (drawn.options.type === 'picture' && !given.has(field));
+            if (drawn.options.required === true && isEmpty) {
+                report.missing.push(info);
             }
         }
+        return report;
     }
 }
 

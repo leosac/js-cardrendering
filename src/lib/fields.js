@@ -123,6 +123,8 @@ class Fields {
      * Finish a field drawn with the conditional renderings, and give it back its own options.
      */
     applyRenderedOptions(field, options, rendered) {
+        // Not printed: whether it is hidden or only faded while designing
+        field.isHidden = rendered.isVisible === false;
         const opacity = Number(rendered.opacity ?? 1);
         // Editors have to restore it after a temporary change
         field.restingAlpha = Number.isFinite(opacity) ? Math.min(Math.max(opacity, 0), 1) : 1;

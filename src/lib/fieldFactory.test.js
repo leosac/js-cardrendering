@@ -1,4 +1,4 @@
-import {beforeEach, expect, jest, test} from '@jest/globals';
+import {beforeEach, describe, expect, jest, test} from '@jest/globals';
 import * as PIXI from 'pixi.js';
 import bwipjs from 'bwip-js';
 import {
@@ -224,6 +224,8 @@ test('keeps a QR code field whose content is empty', async () => {
     bwipjs.raw.mockImplementationOnce(() => { throw new Error('too long'); });
     const tooLong = await createQRCodeField({...field.options, value: 'tel:1'});
     expect(tooLong.children).toHaveLength(1);
+    expect(tooLong.renderError).toBe('too long');
+    expect(field.renderError).toBeUndefined();
     expect(error).toHaveBeenCalled();
     error.mockRestore();
 });
@@ -279,4 +281,192 @@ test('keeps the size of a barcode with its text, and uses the barcode name as is
     expect(field.children[0]).toMatchObject({width: 120, height: 60});
     await createBarcodeField({...options, fontFamily: 'rationalizedCodabar', showText: false}, 300);
     expect(bwipjs.toBuffer).toHaveBeenLastCalledWith(expect.objectContaining({bcid: 'rationalizedCodabar', includetext: false}));
+});
+
+describe('border position', () => {
+    test.each([
+        [undefined, undefined],
+        ['center', undefined],
+        ['inside', 1],
+        ['outside', 0]
+    ])('draws a border %s the field edge', (position, alignment) => {
+        const field = createRectangleShapeField({x: 0, y: 0, width: 40, height: 20, color: '#ffffff', rotation: 0, border: {width: 4, color: '#112233', position}});
+        // Without position, no alignment is given: drawn as always, centered on the edge
+        const expected = alignment === undefined ? {width: 4, color: 0x112233} : {width: 4, color: 0x112233, alignment};
+        expect(field.children[0].stroke).toHaveBeenCalledWith(expected);
+    });
+
+    test.each([
+        ['label', () => createTextField({value: 'A', x: 0, y: 0, width: 40, height: 20, autoSize: false, colorFill: '#ffffff', align: 'TopLeft', rotation: 0, border: {width: 2, color: '#000000', position: 'outside'}}), 0],
+        ['circle', () => createCircleShapeField({x: 0, y: 0, width: 40, height: 20, color: -1, rotation: 0, border: {width: 2, color: '#000000', position: 'outside'}}), 0],
+        ['triangle', () => createTriangleShapeField({x: 0, y: 0, width: 40, height: 20, color: -1, rotation: 0, border: {width: 2, color: '#000000', position: 'inside'}}), 0],
+        ['polygon', () => createPolygonShapeField({x: 0, y: 0, width: 40, height: 20, color: -1, rotation: 0, points: [{x: 0, y: 0}, {x: 1, y: 0}, {x: 0, y: 1}], border: {width: 2, color: '#000000', position: 'inside'}}), 0]
+    ])('applies to a %s', (type, create, index) => {
+        const stroke = create().children[index].stroke;
+        expect(stroke).toHaveBeenCalledWith(expect.objectContaining({alignment: expect.any(Number)}));
+    });
+
+    test('applies to a picture and a fingerprint', async () => {
+        imageParser.load.mockResolvedValue(new PIXI.Texture(200, 100));
+        const border = {width: 3, color: '#000000', position: 'outside'};
+        const picture = await createPictureField({value: PNG, x: 0, y: 0, width: 80, height: 40, border});
+        expect(picture.children.at(-1).stroke).toHaveBeenCalledWith({width: 3, color: 0, alignment: 0});
+        const fingerprint = await createFingerprintField({x: 0, y: 0, width: 64, height: 64, rotation: 0, border});
+        expect(fingerprint.children.at(-1).stroke).toHaveBeenCalledWith({width: 3, color: 0, alignment: 0});
+    });
+});
+
+describe('padding', () => {
+    // The mocked text is 20x10
+    const label = extra => createTextField({value: 'Alice', x: 0, y: 0, width: 100, height: 40, autoSize: false, colorFill: '#ffffff',
+        padding: {top: 4, right: 10, bottom: 6, left: 8}, rotation: 0, border: {width: 1, color: '#000000'}, ...extra});
+
+    test.each([
+        // The room for the text is from 8 to 90, and from 4 to 34
+        ['TopLeft', 8, 4], ['TopCenter', 49, 4], ['TopRight', 90, 4],
+        ['MiddleLeft', 8, 19], ['MiddleCenter', 49, 19], ['MiddleRight', 90, 19],
+        ['BottomLeft', 8, 34], ['BottomCenter', 49, 34], ['BottomRight', 90, 34]
+    ])('places a %s text within the padding', (align, x, y) => {
+        const field = label({align});
+        const [background, text] = field.children;
+        expect(text.position).toMatchObject({x, y});
+        // The background and the border still fill the field box
+        expect(background.rect).toHaveBeenCalledWith(0, 0, 100, 40);
+        expect(field.options).toMatchObject({width: 100, height: 40});
+    });
+
+    test('a single number pads every side', () => {
+        const field = label({align: 'BottomRight', padding: 5});
+        expect(field.children[1].position).toMatchObject({x: 95, y: 35});
+    });
+
+    test.each([-5, 'a', null, {top: -1}])('ignores the invalid padding %j', (padding) => {
+        const field = label({align: 'TopLeft', padding});
+        expect(field.children[1].position).toMatchObject({x: 0, y: 0});
+    });
+
+    test('reduces the room for wrapping and scaling the text', () => {
+        expect(label({align: 'TopLeft', wordBreak: true}).children[1].style.wordWrapWidth).toBe(82);
+        expect(label({align: 'TopLeft', scaleFont: 'always'}).children[1]).toMatchObject({width: 82, height: 30});
+        // 20x10 fits in 82x30, but not in 15x10
+        expect(label({align: 'TopLeft', scaleFont: 'exceed'}).children[1]).toMatchObject({width: 20, height: 10});
+        expect(label({align: 'TopLeft', scaleFont: 'exceed', width: 33}).children[1]).toMatchObject({width: 15, height: 7.5});
+    });
+
+    test('a text is truncated when it does not fit within the padding', () => {
+        // The mocked text is always 20 wide
+        expect(label({align: 'TopLeft', width: 38}).children[1].text).toBe('Alice');
+        expect(label({align: 'TopLeft', width: 37}).children[1].text).toBe('');
+    });
+
+    test('an auto sized label grows by its padding', () => {
+        const field = label({align: 'TopLeft', autoSize: true});
+        expect(field.options).toMatchObject({width: 38, height: 20});
+        expect(field.children[1].position).toMatchObject({x: 8, y: 4});
+    });
+
+    test('a label without fill is moved by its padding', () => {
+        const field = createTextField({value: 'Alice', x: 0, y: 0, width: 100, height: 40, autoSize: false, padding: 3, rotation: 0, border: {width: 0}});
+        expect(field.children[0].position).toMatchObject({x: 3, y: 3});
+    });
+
+    test.each([
+        ['cover', {x: 10, y: 10, width: 60, height: 60}, {x: 50, y: 0, width: 100, height: 100}],
+        ['contain', {x: 10, y: 25, width: 60, height: 30}, undefined]
+    ])('fits a %s picture within the padding', async (fit, expected, frame) => {
+        imageParser.load.mockResolvedValue(new PIXI.Texture(200, 100));
+        const field = await createPictureField({value: PNG, x: 0, y: 0, width: 80, height: 80, fit, padding: 10, border: {width: 1, color: '#000000'}});
+        expect(field.children[0]).toMatchObject(expected);
+        if (frame) {
+            expect(field.children[0].texture.frame).toMatchObject(frame);
+        }
+        expect(field.children.at(-1).rect).toHaveBeenCalledWith(0, 0, 80, 80);
+    });
+
+    test('resizes the box of a scaled picture to its ratio plus the padding', async () => {
+        imageParser.load.mockResolvedValue(new PIXI.Texture(200, 100));
+        const field = await createPictureField({value: PNG, x: 0, y: 0, width: 80, height: 80, fit: 'scale', padding: 10, border: {width: 0}});
+        expect(field.options).toMatchObject({width: 80, height: 50});
+        expect(field.children[0]).toMatchObject({x: 10, y: 10, width: 60, height: 30});
+    });
+
+    test('stretches a picture within the padding', async () => {
+        imageParser.load.mockResolvedValue(new PIXI.Texture(200, 100));
+        const field = await createPictureField({value: PNG, x: 0, y: 0, width: 80, height: 40, padding: 5, border: {width: 0}});
+        expect(field.children[0]).toMatchObject({x: 5, y: 5, width: 70, height: 30});
+        expect(field.options).toMatchObject({width: 80, height: 40});
+    });
+
+    test('pads a fingerprint', async () => {
+        const field = await createFingerprintField({x: 0, y: 0, width: 64, height: 64, rotation: 0, padding: 4, border: {width: 0}});
+        expect(field.children[0]).toMatchObject({x: 4, y: 4, width: 56, height: 56});
+    });
+
+    test('a code is encoded within the padding, its quiet zone filled with its background color', async () => {
+        bwipjs.toBuffer.mockResolvedValue(Buffer.from('png'));
+        imageParser.load.mockResolvedValue(new PIXI.Texture());
+        const field = await createBarcodeField({value: '12345', fontFamily: 'code39', width: 120, height: 60, x: 0, y: 0, color: '#000000', colorFill: '#ffff00', padding: 10, rotation: 0}, 300);
+        // 100x40 pixels at 300 dpi
+        expect(bwipjs.toBuffer).toHaveBeenCalledWith(expect.objectContaining({width: expect.closeTo(8.4667, 3), height: expect.closeTo(3.3867, 3)}));
+        const [zone, sprite] = field.children;
+        expect(zone.rect).toHaveBeenCalledWith(0, 0, 120, 60);
+        expect(zone.fill).toHaveBeenCalledWith(0xffff00);
+        expect(sprite).toMatchObject({x: 10, y: 10, width: 100, height: 40});
+        expect(field.options).toMatchObject({width: 120, height: 60});
+    });
+
+    test('a code without background color leaves its padding transparent', async () => {
+        bwipjs.toBuffer.mockResolvedValue(Buffer.from('png'));
+        imageParser.load.mockResolvedValue(new PIXI.Texture());
+        const field = await createPDF417Field({value: '1', width: 120, height: 60, x: 0, y: 0, color: '#000000', padding: 10, rotation: 0}, 300);
+        expect(field.children).toHaveLength(1);
+        expect(field.children[0]).toMatchObject({x: 10, y: 10});
+    });
+
+    test('a QR code with content is centered within the padding', async () => {
+        bwipjs.toBuffer.mockResolvedValue(Buffer.from('png'));
+        bwipjs.raw.mockReturnValue([{pixx: 61}]);
+        imageParser.load.mockResolvedValue(new PIXI.Texture());
+        const field = await createQRCodeField({value: 'x', content: {type: 'phone'}, width: 160, height: 120, x: 0, y: 0, color: '#000000', padding: 10, rotation: 0}, 300, 1);
+        expect(field.children[1]).toMatchObject({width: 100, height: 100, x: 30, y: 10});
+    });
+
+    test('a barcode and its text are drawn within the padding', async () => {
+        bwipjs.toBuffer.mockResolvedValue(Buffer.from('png'));
+        bwipjs.raw.mockReturnValue([{sbs: [1, 2, 1]}]);
+        imageParser.load.mockResolvedValue(new PIXI.Texture());
+        const field = await createBarcodeField({value: '1', fontFamily: 'code128', showText: true, width: 120, height: 60, x: 0, y: 0, color: '#000000', padding: {left: 10, right: 10}, rotation: 0}, 300, 1);
+        expect(field.children[0]).toMatchObject({x: 10, y: 0, width: 100, height: 60});
+    });
+});
+
+describe('overflow', () => {
+    // The mocked text is 20x10
+    const label = extra => createTextField({value: 'Alice', x: 0, y: 0, width: 30, height: 20, autoSize: false, rotation: 0, border: {width: 0}, ...extra});
+
+    test.each([
+        ['fits', {}, undefined],
+        ['is wider than the field', {width: 19}, {printed: ''}],
+        ['is wider than the field without its padding', {padding: {left: 6, right: 5}}, {printed: ''}],
+        ['is taller than the field with word break', {wordBreak: true, height: 9}, {printed: ''}],
+        ['is shrunk to fit', {width: 10, scaleFont: 'exceed'}, undefined],
+        ['is stretched to fit', {width: 10, scaleFont: 'always'}, undefined],
+        ['makes the field grow', {width: 10, autoSize: true}, undefined],
+        ['is empty', {value: '', width: 1}, undefined]
+    ])('is flagged only when the text is cut: a text which %s', (_, extra, overflow) => {
+        expect(label(extra).overflow).toEqual(overflow);
+    });
+
+    test('a picture which cannot be loaded is flagged, not a picture without value', async () => {
+        const error = jest.spyOn(console, 'error').mockImplementation(() => {});
+        const warn = jest.spyOn(console, 'warn').mockImplementation(() => {});
+        const broken = await createPictureField({value: 'image.png', x: 0, y: 0, width: 20, height: 20, border: {width: 0}});
+        expect(broken.renderError).toMatch('unsupported image source');
+        const fitted = await createPictureField({value: 'image.png', fit: 'cover', x: 0, y: 0, width: 20, height: 20, border: {width: 0}});
+        expect(fitted.renderError).toMatch('unsupported image source');
+        const empty = await createPictureField({value: '', x: 0, y: 0, width: 20, height: 20, border: {width: 0}});
+        expect(empty.renderError).toBeUndefined();
+        error.mockRestore();
+        warn.mockRestore();
+    });
 });

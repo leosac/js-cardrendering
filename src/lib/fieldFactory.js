@@ -16,11 +16,50 @@ function getCornerRadius(options) {
     return radius > 0 ? Math.min(radius, options.width / 2, options.height / 2) : 0;
 }
 
+// Stroke alignment of the border positions. Without position, the border is centered on the edge of the field, as always.
+const BORDER_ALIGNMENTS = {inside: 1, outside: 0};
+
 function setFieldBorder(box, border) {
-    const width = Number(border.width);
+    const width = Number(border?.width);
     if (width > 0)
     {
-        box.stroke({width: width, color: hexColorToSignedNumber(border.color)});
+        const alignment = BORDER_ALIGNMENTS[border.position];
+        box.stroke({width: width, color: hexColorToSignedNumber(border.color), ...(alignment !== undefined ? {alignment} : {})});
+    }
+}
+
+/**
+ * Space between the field box and its content, in pixels: a number for all sides, or {top, right, bottom, left}.
+ */
+function getPadding(options) {
+    const size = value => Math.max(0, Number(value) || 0);
+    const padding = options.padding;
+    if (padding !== null && typeof padding === 'object') {
+        return {top: size(padding.top), right: size(padding.right), bottom: size(padding.bottom), left: size(padding.left)};
+    }
+    return {top: size(padding), right: size(padding), bottom: size(padding), left: size(padding)};
+}
+
+const hasPadding = padding => padding.top > 0 || padding.right > 0 || padding.bottom > 0 || padding.left > 0;
+
+/**
+ * Size of the content area of a field: its box without the padding.
+ */
+function getContentSize(width, height, padding) {
+    return {
+        width: Math.max(1, width - padding.left - padding.right),
+        height: Math.max(1, height - padding.top - padding.bottom)
+    };
+}
+
+/**
+ * Fill the padding of a code with its background color, as its quiet zone.
+ */
+function addQuietZone(fieldContainer, options, padding) {
+    if (hasPadding(padding) && options.colorFill !== undefined && options.colorFill !== '' && options.colorFill !== -1) {
+        const zone = new PIXI.Graphics();
+        zone.rect(0, 0, options.width, options.height).fill(hexColorToSignedNumber(options.colorFill));
+        fieldContainer.addChild(zone);
     }
 }
 
@@ -49,63 +88,73 @@ function createTextField(options, scale = 1)
     }
     text.style = style;
     text.resolution = scale;
+    const padding = getPadding(options);
+    // Room for the text
+    const content = getContentSize(options.width, options.height, padding);
     if (options.wordBreak) {
         text.style.wordWrap = true;
-        text.style.wordWrapWidth = options.width;
+        text.style.wordWrapWidth = content.width;
         text.style.breakWords = true;
     }
     let scaled = false;
     if (options.scaleFont === true || options.scaleFont === 'always') {
         // The text always fills the field
-        text.width = options.width;
-        text.height = options.height;
+        text.width = content.width;
+        text.height = content.height;
         scaled = true;
     } else if (options.scaleFont === 'exceed' && !options.autoSize) {
         // The configured font size is kept, unless the text is too large: then it is shrunk, without distortion
-        const ratio = Math.min(options.width / text.width, options.height / text.height);
+        const ratio = Math.min(content.width / text.width, content.height / text.height);
         if (ratio < 1) {
             text.width = text.width * ratio;
             text.height = text.height * ratio;
             scaled = true;
         }
     }
+    // The text as it should be, before it is truncated
+    const full = text.text;
     if (!options.autoSize && !scaled) {
-        while ((text.width > options.width || (options.wordBreak && text.height > options.height)) && text.text.length > 0) {
+        while ((text.width > content.width || (options.wordBreak && text.height > content.height)) && text.text.length > 0) {
             text.text = text.text.substring(0, text.text.length - 1);
         }
     }
 
     if (options.colorFill !== '' && options.colorFill !== undefined) {
-        const width = options.autoSize ? text.width : options.width;
-        const height = options.autoSize ? text.height : options.height;
+        const width = options.autoSize ? text.width + padding.left + padding.right : options.width;
+        const height = options.autoSize ? text.height + padding.top + padding.bottom : options.height;
+        // Edges and middle of the room for the text
+        const left = padding.left, right = width - padding.right, center = (left + right) / 2;
+        const top = padding.top, bottom = height - padding.bottom, middle = (top + bottom) / 2;
 
         if (options.align === 'TopLeft') {
             text.anchor.set(0, 0);
-            text.position.set(0, 0);
+            text.position.set(left, top);
         } else if (options.align === 'TopCenter') {
             text.anchor.set(0.5, 0);
-            text.position.set(width / 2, 0);
+            text.position.set(center, top);
         } else if (options.align === 'TopRight') {
             text.anchor.set(1, 0);
-            text.position.set(width, 0);
+            text.position.set(right, top);
         } else if (options.align === 'MiddleLeft') {
             text.anchor.set(0, 0.5);
-            text.position.set(0, height / 2);
+            text.position.set(left, middle);
         } else if (options.align === 'MiddleCenter') {
             text.anchor.set(0.5, 0.5);
-            text.position.set(width / 2, height / 2);
+            text.position.set(center, middle);
         } else if (options.align === 'MiddleRight') {
             text.anchor.set(1, 0.5);
-            text.position.set(width, height / 2);
+            text.position.set(right, middle);
         } else if (options.align === 'BottomLeft') {
             text.anchor.set(0, 1);
-            text.position.set(0, height);
+            text.position.set(left, bottom);
         } else if (options.align === 'BottomCenter') {
             text.anchor.set(0.5, 1);
-            text.position.set(width / 2, height);
+            text.position.set(center, bottom);
         } else if (options.align === 'BottomRight') {
             text.anchor.set(1, 1);
-            text.position.set(width, height);
+            text.position.set(right, bottom);
+        } else {
+            text.position.set(left, top);
         }
 
         const bg = new PIXI.Graphics();
@@ -119,6 +168,8 @@ function createTextField(options, scale = 1)
 
         options.width = width;
         options.height = height;
+    } else if (hasPadding(padding)) {
+        text.position.set(padding.left, padding.top);
     }
     fieldContainer.position.set(options.x, options.y);
     fieldContainer.options = options;
@@ -129,6 +180,10 @@ function createTextField(options, scale = 1)
     fieldContainer.addChild(text);
     if (options.underline) {
         fieldContainer.addChild(createUnderline(text, style['fill']));
+    }
+    if (text.text !== full) {
+        // Reported by setCardData, so that a card is not printed with a cut text
+        fieldContainer.overflow = {printed: text.text};
     }
     return fieldContainer;
 }
@@ -171,18 +226,22 @@ async function createFixedQRCode(options, bwopts, renderScale) {
     box.fill({color: 0xffffff, alpha: 0});
     fieldContainer.addChild(box);
 
+    const padding = getPadding(options);
+    addQuietZone(fieldContainer, options, padding);
     if (options.value) {
         try {
-            const size = Math.min(options.width, options.height);
+            const content = getContentSize(options.width, options.height, padding);
+            const size = Math.min(content.width, content.height);
             const encodedSize = fitModules(bwopts, size * renderScale);
             const sprite = new PIXI.Sprite(await createTextureFromDataUrl((await encodeBwip(bwopts, encodedSize, encodedSize)).url));
             sprite.width = size;
             sprite.height = size;
-            sprite.position.set((options.width - size) / 2, (options.height - size) / 2);
+            sprite.position.set(padding.left + (content.width - size) / 2, padding.top + (content.height - size) / 2);
             fieldContainer.addChild(sprite);
         } catch (e) {
             // The text is too long, most likely
             console.error("jscardrendering : Error during bwipjs generation", e);
+            fieldContainer.renderError = e?.message || String(e);
         }
     }
 
@@ -198,26 +257,30 @@ async function createFixedQRCode(options, bwopts, renderScale) {
  * Draw a barcode and its text in the configured box.
  */
 async function createBarcodeWithText(options, bwopts, renderScale) {
+    const padding = getPadding(options);
+    const content = getContentSize(options.width, options.height, padding);
     const raw = bwipjs.raw(bwopts)[0];
     const modules = raw.sbs ? raw.sbs.reduce((total, width) => total + width, 0) : raw.pixx;
-    const scale = Math.max(2, Math.ceil(options.width * renderScale / modules));
+    const scale = Math.max(2, Math.ceil(content.width * renderScale / modules));
     // Size of a card pixel in points, for this barcode
-    const unit = modules / options.width;
-    const textSize = Math.min(Number(options.textSize) > 0 ? Number(options.textSize) : 12, options.height / 2);
+    const unit = modules / content.width;
+    const textSize = Math.min(Number(options.textSize) > 0 ? Number(options.textSize) : 12, content.height / 2);
     const encoded = await encodeBwip({
         ...bwopts,
         includetext: true,
         // Retail barcodes have their own text layout
         ...(/^(ean|upc|is[bms]n)/.test(bwopts.bcid) ? {} : {textxalign: 'center'}),
         textsize: textSize * unit,
-        height: (options.height - textSize) * unit / 72 * 25.4,
+        height: (content.height - textSize) * unit / 72 * 25.4,
         scale: scale
-    }, modules * scale, Math.ceil(options.height * unit * scale));
+    }, modules * scale, Math.ceil(content.height * unit * scale));
 
     const sprite = new PIXI.Sprite(await createTextureFromDataUrl(encoded.url));
-    sprite.width = options.width;
-    sprite.height = options.height;
+    sprite.width = content.width;
+    sprite.height = content.height;
+    sprite.position.set(padding.left, padding.top);
     const fieldContainer = new PIXI.Container();
+    addQuietZone(fieldContainer, options, padding);
     fieldContainer.addChild(sprite);
     fieldContainer.position.set(options.x, options.y);
     fieldContainer.options = options;
@@ -239,9 +302,11 @@ async function encodeBwip(bwopts, width, height) {
 
 async function createBwipSprint(options, bwopts, dpi = 300) {
     try {
-        let height = (options.height) ? options.height : 100;
-        let width = (options.width) ? options.width : 100;
-        
+        const padding = getPadding(options);
+        const content = getContentSize(options.width ? options.width : 100, options.height ? options.height : 100, padding);
+        let height = content.height;
+        let width = content.width;
+
         if (!bwopts.height) {
             bwopts.height = inchToMillimeter(pixelToInch(height, dpi));
         }
@@ -256,11 +321,13 @@ async function createBwipSprint(options, bwopts, dpi = 300) {
         const sprite = new PIXI.Sprite(texture);
         sprite.height = height;
         sprite.width = width;
-        options.height = height;
-        options.width = width;
+        sprite.position.set(padding.left, padding.top);
+        options.height = height + padding.top + padding.bottom;
+        options.width = width + padding.left + padding.right;
 
         // PixiJS 8 sprites cannot have children: wrap it in a container, so that the selection box can be added to the field.
         const fieldContainer = new PIXI.Container();
+        addQuietZone(fieldContainer, options, padding);
         fieldContainer.addChild(sprite);
         fieldContainer.position.set(options.x, options.y);
         fieldContainer.options = options;
@@ -393,8 +460,13 @@ async function createFingerprintField(options)
 
     const fieldContainer = new PIXI.Container();
     const sprite = new PIXI.Sprite(texture);
-    sprite.width = options.width;
-    sprite.height = options.height;
+    const padding = getPadding(options);
+    const content = getContentSize(options.width, options.height, padding);
+    sprite.width = content.width;
+    sprite.height = content.height;
+    if (hasPadding(padding)) {
+        sprite.position.set(padding.left, padding.top);
+    }
     if (options.rotation != 0)
     {
         sprite.rotation = options.rotation;
@@ -547,23 +619,26 @@ async function createShapeMask(options, width, height, renderScale) {
  * Draw a picture in its configured box, without distorting it and/or with a shape.
  */
 async function createFittedPicture(options, texture, renderScale) {
+    const padding = getPadding(options);
     if (options.fit === 'scale' && texture.width > 0 && texture.height > 0) {
         // The box itself follows the picture ratio: the largest box keeping it that fits in the requested size
-        const scale = Math.min(options.width / texture.width, options.height / texture.height);
-        options.width = Math.max(1, Math.round(texture.width * scale));
-        options.height = Math.max(1, Math.round(texture.height * scale));
+        const available = getContentSize(options.width, options.height, padding);
+        const scale = Math.min(available.width / texture.width, available.height / texture.height);
+        options.width = Math.max(1, Math.round(texture.width * scale)) + padding.left + padding.right;
+        options.height = Math.max(1, Math.round(texture.height * scale)) + padding.top + padding.bottom;
     }
     const {width, height} = options;
+    const content = getContentSize(width, height, padding);
     const fieldContainer = new PIXI.Container();
-    const picture = {x: 0, y: 0, width, height};
+    const picture = {x: padding.left, y: padding.top, width: content.width, height: content.height};
     if (options.fit === 'cover') {
-        texture = cropTexture(texture, width, height);
+        texture = cropTexture(texture, content.width, content.height);
     } else if (options.fit === 'contain') {
-        const scale = Math.min(width / texture.width, height / texture.height);
+        const scale = Math.min(content.width / texture.width, content.height / texture.height);
         picture.width = texture.width * scale;
         picture.height = texture.height * scale;
-        picture.x = (width - picture.width) / 2;
-        picture.y = (height - picture.height) / 2;
+        picture.x = padding.left + (content.width - picture.width) / 2;
+        picture.y = padding.top + (content.height - picture.height) / 2;
     }
 
     const sprite = new PIXI.Sprite(texture);
@@ -584,7 +659,9 @@ async function createFittedPicture(options, texture, renderScale) {
     setFieldBorder(box, options.border);
 
     if (options.shape === 'ellipse' || options.shape === 'rounded') {
-        const mask = await createShapeMask(options, width, height, renderScale);
+        // The picture has the shape within the padding
+        const mask = await createShapeMask(options, content.width, content.height, renderScale);
+        mask.position.set(padding.left, padding.top);
         fieldContainer.addChild(mask);
         sprite.mask = mask;
     }
@@ -602,12 +679,15 @@ async function createPictureField(options, createOpt, renderScale = 1)
 {
     options.type = 'picture';
     let texture = undefined;
+    // Reported by setCardData: the picture is drawn blank
+    let renderError = undefined;
     if (options.value) {
         try {
             texture = await createTextureFromDataUrl(options.value);
         }
         catch (error) {
             console.error("createPictureField: failed to create texture from provided value", error);
+            renderError = error?.message || String(error);
         }
     }
     if (!texture) {
@@ -621,11 +701,14 @@ async function createPictureField(options, createOpt, renderScale = 1)
     }
 
     if (['cover', 'contain', 'scale'].includes(options.fit) || ['rounded', 'ellipse'].includes(options.shape)) {
-        return await createFittedPicture(options, texture, renderScale);
+        const fitted = await createFittedPicture(options, texture, renderScale);
+        fitted.renderError = renderError;
+        return fitted;
     }
 
     const fieldContainer = new PIXI.Container();
     const sprite = new PIXI.Sprite(texture);
+    const padding = getPadding(options);
 
     const box = new PIXI.Graphics();
     const configureImage = () =>
@@ -651,11 +734,15 @@ async function createPictureField(options, createOpt, renderScale = 1)
         }
         else
         {
-            sprite.width = options.width;
-            sprite.height = options.height;
+            const content = getContentSize(options.width, options.height, padding);
+            sprite.width = content.width;
+            sprite.height = content.height;
         }
-        options.width = sprite.width;
-        options.height = sprite.height;
+        if (hasPadding(padding)) {
+            sprite.position.set(padding.left, padding.top);
+        }
+        options.width = sprite.width + padding.left + padding.right;
+        options.height = sprite.height + padding.top + padding.bottom;
         box.rect(0, 0, options.width, options.height).fill({color: 0x000000, alpha: 0});
         setFieldBorder(box, options.border);
         fieldContainer.addChild(sprite);
@@ -684,6 +771,7 @@ async function createPictureField(options, createOpt, renderScale = 1)
         configureImage();
     }
     fieldContainer.addChild(box);
+    fieldContainer.renderError = renderError;
     return fieldContainer;
 }
 

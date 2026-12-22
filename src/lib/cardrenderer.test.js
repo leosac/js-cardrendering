@@ -262,6 +262,56 @@ describe('card rendering', () => {
         }
     });
 
+    test('setCardData reports the fields which would not be printed as expected', async () => {
+        PIXI.Assets.loader.parsers[0].load.mockResolvedValue(new PIXI.Texture());
+        const card = makeRenderer();
+        // The mocked texts are always 20 pixels wide
+        const label = (name, width, extra) => ({type: 'label', name, value: '', width, height: 20, autoSize: false, ...extra});
+        await card.createCardStage(layout, {background: {}, fields: [
+            label('LastName', 10),
+            label('Shrunk', 10, {scaleFont: 'exceed'}),
+            label('Grows', 10, {autoSize: true}),
+            label('Fits', 30, {required: true}),
+            label('Holder', 30, {value: '%%First %%Last', useMacros: true, required: true}),
+            {type: 'picture', name: 'Photo', value: 'data:image/png;base64,AAAA', width: 80, height: 100, required: true},
+            {type: 'barcode', name: 'Code', fontFamily: 'ean13', value: '590123412345', width: 100, height: 40},
+            label('Escort', 30, {required: true, conditionalRenderingEntries: [{source: 'Level', condition: 'Visitor', targetProperty: 'isVisible', propertyValue: 'true'}]}),
+            {type: 'rectangle', width: 10, height: 10}
+        ]});
+        const error = jest.spyOn(console, 'error').mockImplementation(() => {});
+        try {
+            const report = await card.setCardData({LastName: 'Dupont-Durand', Shrunk: 'Dupont-Durand', Grows: 'Dupont-Durand', Fits: '  ', Code: 'ABC', Level: 'Staff'});
+            expect(report.overflow).toEqual([{name: 'LastName', type: 'label', index: 0, value: 'Dupont-Durand', printed: ''}]);
+            expect(report.missing).toEqual([
+                {name: 'Fits', type: 'label', index: 3},
+                {name: 'Holder', type: 'label', index: 4},
+                // Its template picture would be printed
+                {name: 'Photo', type: 'picture', index: 5}
+            ]);
+            expect(report.errors).toEqual([{name: 'Code', type: 'barcode', index: 6, error: expect.any(String)}]);
+
+            // A complete card, the escort mention shown
+            const valid = await card.setCardData({LastName: '', Fits: 'a', First: 'Jane', Photo: 'data:image/png;base64,BBBB', Level: 'Visitor', Escort: 'Yes'});
+            expect(valid).toEqual({overflow: [], missing: [], errors: []});
+
+            // Shown and empty
+            expect((await card.setCardData({Fits: 'a', First: 'Jane', Photo: 'data:image/png;base64,BBBB', Level: 'Visitor'})).missing)
+                .toEqual([{name: 'Escort', type: 'label', index: expect.any(Number)}]);
+
+            // A picture which cannot be loaded is drawn blank
+            const picture = await card.setCardData({Fits: 'a', First: 'Jane', Photo: 'not a picture'});
+            expect(picture.errors).toEqual([{name: 'Photo', type: 'picture', index: expect.any(Number), error: expect.stringContaining('unsupported image source')}]);
+        } finally {
+            error.mockRestore();
+        }
+    });
+
+    test('a template without issue gives an empty report', async () => {
+        const card = makeRenderer();
+        await card.createCardStage(layout, {background: {}, fields: [{type: 'label', name: 'a', value: 'x', width: 30, height: 20, autoSize: false}]});
+        expect(await card.setCardData({})).toEqual({overflow: [], missing: [], errors: []});
+    });
+
     test('selecting all fields leaves the card background out, so it cannot be deleted', async () => {
         const card = makeRenderer();
         await card.createCardStage(layout, {background: {color: '#ffffff'}, fields: [

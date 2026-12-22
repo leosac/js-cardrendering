@@ -53,6 +53,14 @@ The [JSON Schema](./json-schema.json) validates the persisted `template`.
 ### Field options
 Besides their own properties, all fields accept `opacity` (0 to 1) and `locked` (cannot be moved, resized nor deleted in an editor).
 
+The `border` of a field has a `width`, a `color` and a `position`: `center` (default, the border is centered on the edge of the field,
+so half of it covers the content), `inside` or `outside` (the border is drawn around the field box and never covers its content).
+
+Labels, pictures, codes and fingerprints accept `padding`: the space in pixels between the field box and its content, as a number for
+every side or as `{top, right, bottom, left}`. The background and the border still fill the field box, and `x`, `y`, `width` and
+`height` are still those of the box. A label text is aligned, scaled and truncated within the padding. The padding of a code is its
+quiet zone, filled with its `colorFill`.
+
 | Field | Options |
 |---|---|
 | `picture` | `fit`: `stretch` (default), `cover` (cropped to fill the box), `contain` (entirely visible) or `scale` (the field box is resized to the picture ratio, within its `width` and `height`). `shape`: `rectangle` (default), `rounded` (see `cornerRadius`) or `ellipse` |
@@ -95,6 +103,26 @@ gives an empty result, never today's date: check the required dates before print
 
 The `$DATE` format accepts `YYYY`, `YY`, `MM`, `M` (month without leading zero), `DD`, `D`, `HH`, `H`, `mm` (minutes) and `ss`.
 Other letters can be put in square brackets: `$DATE([Issued on] DD/MM/YYYY)`. The format can contain commas.
+
+### Checking the cards before printing
+`setCardData` returns the fields that would not be printed as expected, so that a batch can stop or skip a bad card before printing it:
+
+```js
+const report = await renderer.setCardData(card);
+if (report.overflow.length || report.missing.length || report.errors.length) {
+  console.warn('Card not printed', card.id, report);
+}
+```
+
+Each entry has the `name`, `type` and `index` of the field (its position in `getTemplate().fields`):
+
+- `overflow`: labels whose text is cut because it does not fit, with the full `value` and the `printed` text. A label with `scaleFont`
+  or `autoSize` never overflows.
+- `missing`: fields with `required: true` whose value is empty or only spaces, once the macros are resolved, and required pictures
+  without picture in the card data (the template picture would be printed).
+- `errors`: codes that cannot be encoded and pictures that cannot be loaded, with the `error`.
+
+Fields hidden by a conditional rendering are not checked.
 
 ### Conditional rendering
 `conditionalRenderingEntries` changes a property of a field depending on a value:

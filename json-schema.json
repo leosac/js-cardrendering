@@ -143,9 +143,48 @@
         },
         "color": {
           "$ref": "#/$defs/color"
+        },
+        "position": {
+          "description": "Where the border is drawn: centered on the edge of the field (default), inside or outside the field box.",
+          "enum": [
+            "center",
+            "inside",
+            "outside"
+          ]
         }
       },
       "additionalProperties": true
+    },
+    "padding": {
+      "description": "Space in pixels between the field box and its content (text, picture or code), for every side or for each one. The background and the border still fill the field box.",
+      "oneOf": [
+        {
+          "type": "number",
+          "minimum": 0
+        },
+        {
+          "type": "object",
+          "properties": {
+            "top": {
+              "type": "number",
+              "minimum": 0
+            },
+            "right": {
+              "type": "number",
+              "minimum": 0
+            },
+            "bottom": {
+              "type": "number",
+              "minimum": 0
+            },
+            "left": {
+              "type": "number",
+              "minimum": 0
+            }
+          },
+          "additionalProperties": false
+        }
+      ]
     },
     "background": {
       "type": "object",
@@ -244,6 +283,10 @@
         "locked": {
           "description": "Prevents moving, resizing and deleting the field in an editor.",
           "type": "boolean"
+        },
+        "required": {
+          "description": "setCardData reports the field as missing when its value is empty, or for a picture when the card data has none.",
+          "type": "boolean"
         }
       },
       "additionalProperties": true
@@ -279,6 +322,9 @@
             "height": {
               "type": "number",
               "minimum": 0
+            },
+            "padding": {
+              "$ref": "#/$defs/padding"
             }
           }
         }
