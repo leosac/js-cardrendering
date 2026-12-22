@@ -72,8 +72,29 @@ With `useMacros`, the following are replaced in the `value` of a field by `setCa
 | `$EXPLODE(index,separator,text)` | An item of a list. The separator is optional (default to a comma) |
 | `$CONTAINS(search,text,success,error)` | `success` or `error`, depending on whether the text contains `search` |
 | `$TIMESTAMP(date)` | The Unix timestamp of a date, UTC unless it has a time zone |
+| `$DATE(format,date)` | A date written with `format` (see below). Without date, or left blank, it is today |
+| `$ADDDATE(amount,unit,date)` | The date plus an amount of `days`, `weeks`, `months` or `years`, which can be negative, as `YYYY-MM-DD`. Without date, or left blank, it is today. 31/01 + 1 month is the last day of February |
+| `$AGE(date)` | The age, in whole years, of someone born on that date. Born on 29/02, one is a year older on 01/03 when the year is not a leap year |
+| `$DEFAULT(fallback,text)` | The text, or `fallback` when it is empty or only spaces |
+| `$IF(value,expected,then,else)` | `then` when the value is exactly `expected`, otherwise `else` (optional). Case sensitive |
+| `$PAD(length,char,text)` | The text padded on the left with `char` (default to `0`) up to `length` characters, on the right with a negative length |
+| `$PROPER(text)` | Each word with an initial capital letter, also after a hyphen or an apostrophe: `jean-pierre DUPONT` gives `Jean-Pierre Dupont` |
+| `$INITIALS(text)` | The initials, in upper case. A hyphen separates words: `Jean-Pierre Dupont` gives `JPD` |
+| `$TRIM(text)` | The text without its leading and trailing spaces, and with single spaces inside |
+| `$REPLACE(search,replace,text)` | The text with every `search` replaced, as is (not a regular expression) |
+| `$HEX2DEC(hex)` | A hexadecimal number in decimal. `0x`, spaces, `:` and `-` are ignored, so `04:A2:3B` works. Long numbers stay exact |
+| `$DEC2HEX(number)` | A decimal number in upper case hexadecimal. Combine with `$PAD` for leading zeros |
 
-A text can contain several of them, such as `%%FirstName $UPP(%%LastName)`. They cannot be nested.
+A text can contain several of them, such as `%%FirstName $UPP(%%LastName)`, and they can be nested: the inner ones are resolved
+first, such as `$DATE(DD/MM/YYYY,$ADDDATE(2,years,%%IssueDate))`. The card data is inserted as is: the macros and variables it may
+contain are never resolved. The last argument of `$UPP`, `$SUB`, `$DEFAULT` and the other text macros can contain commas.
+
+Dates look like `2026-12-31`, `2026/12/31`, `2026-12-31 09:00` or `2026-12-31T09:00:00Z`, or are Unix timestamps in seconds.
+Without a time zone, a date is the same calendar day wherever the card is printed. A date that is invalid or empty in the card data
+gives an empty result, never today's date: check the required dates before printing.
+
+The `$DATE` format accepts `YYYY`, `YY`, `MM`, `M` (month without leading zero), `DD`, `D`, `HH`, `H`, `mm` (minutes) and `ss`.
+Other letters can be put in square brackets: `$DATE([Issued on] DD/MM/YYYY)`. The format can contain commas.
 
 ### Conditional rendering
 `conditionalRenderingEntries` changes a property of a field depending on a value:

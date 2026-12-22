@@ -229,6 +229,39 @@ describe('card rendering', () => {
         expect(values()).toEqual(['Hi John', 'John Smith']);
     });
 
+    test('nested macros format the dates and the data of each card', async () => {
+        jest.useFakeTimers({now: new Date(2026, 11, 22, 9, 0)});
+        try {
+            const card = makeRenderer();
+            await card.createCardStage(layout, {background: {}, fields: [
+                {type: 'label', name: 'issued', value: '$DATE(DD/MM/YYYY)', useMacros: true},
+                {type: 'label', name: 'expiry', value: 'Valid until $DATE(DD/MM/YYYY,$ADDDATE(2,years,%%IssueDate))', useMacros: true},
+                {type: 'label', name: 'holder', value: '$PROPER(%%FirstName) $UPP(%%LastName) ($INITIALS(%%FirstName %%LastName))', useMacros: true},
+                {type: 'label', name: 'number', value: '$PAD(8,0,$HEX2DEC(%%Uid))', useMacros: true},
+                {type: 'label', name: 'dept', value: 'Department: $DEFAULT(-,$TRIM(%%Department))', useMacros: true}
+            ]});
+            const value = name => card.getTemplate().fields.find(f => f.name === name).value;
+            const warn = jest.spyOn(console, 'warn').mockImplementation(() => {});
+            await card.setCardData({IssueDate: '2026-02-29', FirstName: 'jean-pierre', LastName: 'Dupont', Uid: 'FF', Department: '  '});
+            // Not a date: no expiry date rather than a wrong one
+            expect(value('expiry')).toBe('Valid until ');
+            expect(warn).toHaveBeenCalled();
+            warn.mockRestore();
+            expect(value('issued')).toBe('22/12/2026');
+            expect(value('holder')).toBe('Jean-Pierre DUPONT (JPD)');
+            expect(value('number')).toBe('00000255');
+            expect(value('dept')).toBe('Department: -');
+
+            await card.setCardData({IssueDate: '2026-01-31', FirstName: 'ANNE', LastName: 'Martin', Uid: '$UPP(x)', Department: 'Sales'});
+            expect(value('expiry')).toBe('Valid until 31/01/2028');
+            expect(value('holder')).toBe('Anne MARTIN (AM)');
+            expect(value('number')).toBe('00000000');
+            expect(value('dept')).toBe('Department: Sales');
+        } finally {
+            jest.useRealTimers();
+        }
+    });
+
     test('selecting all fields leaves the card background out, so it cannot be deleted', async () => {
         const card = makeRenderer();
         await card.createCardStage(layout, {background: {color: '#ffffff'}, fields: [
