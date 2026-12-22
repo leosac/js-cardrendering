@@ -11,6 +11,8 @@ class Grid {
     }
 
     drawGrid() {
+        // The previous grid would remain otherwise, eg. with other numbers of rows and columns
+        this.cleanGrid();
         const width = Math.ceil(this.cardside.data.card.width / this.cardside.data.grid.columns);
         const height = Math.ceil(this.cardside.data.card.height / this.cardside.data.grid.rows);
         if (width > 0 && height > 0)

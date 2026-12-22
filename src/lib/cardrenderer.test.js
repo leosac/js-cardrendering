@@ -34,6 +34,16 @@ describe('card rendering', () => {
         expect(JSON.parse(card.toJson())).toEqual(card.getTemplate());
         expect(card.animateOnce()).toBe(true);
         expect(card.graphics.renderer.render).toHaveBeenCalledWith(card.graphics.stage);
+
+        // Redrawn with other rows and columns: the previous grid is removed
+        const previous = card.graphics.grid;
+        card.data.grid.rows = 3;
+        card.data.grid.columns = 1;
+        card.features.grid.drawGrid();
+        expect(card.graphics.grid.children).toHaveLength(3);
+        expect(card.graphics.stage.children).not.toContain(previous);
+        expect(card.graphics.stage.children.filter(child => child === card.graphics.grid)).toHaveLength(1);
+
         card.features.grid.cleanGrid();
         expect(card.graphics.grid).toBeNull();
     });
